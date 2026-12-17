@@ -1,0 +1,71 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+const STEPS = ['Fetching your page', 'Checking robots.txt and sitemap', 'Running on-page checks', 'Testing internal links', 'Getting Google PageSpeed data', 'Getting backlinks and keywords', 'Building your report'];
+
+export default function AnalyzerForm({ locations }: { locations: { id: string; name: string }[] }) {
+  const router = useRouter();
+  const [url, setUrl] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [location, setLocation] = useState('US');
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 6000);
+    return () => clearInterval(t);
+  }, [busy]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (!url.trim()) return setError('Please enter a website address, for example yourwebsite.com');
+    setBusy(true);
+    setStep(0);
+    try {
+      const res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, keyword, location }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      router.push(`/seo-analyzer/report/${data.id}`);
+    } catch (err: any) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  if (busy) {
+    return (
+      <div className="card" style={{ maxWidth: 560, margin: '32px auto 0', textAlign: 'left', color: 'var(--ink)' }} role="status" aria-live="polite">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span className="spin" style={{ width: 22, height: 22, borderRadius: '50%', border: '3px solid #e9edf9', borderTopColor: 'var(--blue)' }} />
+          <b>Analyzing {url.replace(/^https?:\/\//, '')}</b>
+        </div>
+        <div style={{ height: 8, background: '#e9edf9', borderRadius: 999, marginTop: 18, overflow: 'hidden' }}>
+          <div style={{ height: '100%', width: `${Math.round(((step + 1) / STEPS.length) * 100)}%`, background: 'var(--blue)', transition: 'width .5s' }} />
+        </div>
+        <p className="muted small" style={{ margin: '12px 0 0' }}>{STEPS[step]}… This usually takes 30–60 seconds.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} style={{ margin: '32px auto 0', maxWidth: 860, background: '#fff', borderRadius: 18, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10, textAlign: 'left' }}>
+      <label className="field" style={{ flex: '2 1 260px', color: 'var(--muted)', padding: '4px 8px' }}>Website
+        <input className="input" style={{ border: 0, padding: '4px 0', fontSize: 17 }} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourwebsite.com" inputMode="url" autoComplete="url" />
+      </label>
+      <label className="field" style={{ flex: '1 1 180px', color: 'var(--muted)', padding: '4px 8px', borderLeft: '1px solid var(--line)' }}>Main keyword (optional)
+        <input className="input" style={{ border: 0, padding: '4px 0' }} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="e.g. dentist in Noida" maxLength={80} />
+      </label>
+      <label className="field" style={{ flex: '1 1 150px', color: 'var(--muted)', padding: '4px 8px', borderLeft: '1px solid var(--line)' }}>Market
+        <select className="input" style={{ border: 0, padding: '4px 0' }} value={location} onChange={(e) => setLocation(e.target.value)}>
+          {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      </label>
+      <button className="btn btn-red" type="submit" style={{ flex: '0 0 auto', padding: '14px 26px' }}>Analyze</button>
+      {error && <p className="error-box" role="alert" style={{ flexBasis: '100%', margin: 0 }}>{error}</p>}
+    </form>
+  );
+}

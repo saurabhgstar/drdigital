@@ -1,0 +1,104 @@
+import 'server-only';
+import { cache } from 'react';
+import { q, one, newId } from './db';
+import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '@/cms/seed';
+import { SEED_POSTS } from '@/cms/seedPosts';
+import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '@/cms/schema';
+
+export interface PageRow {
+  id: string; slug: string; kind: 'page' | 'service'; title: string; sections: Section[]; seo: SeoFields;
+  card: { title?: string; text?: string; tags?: string[]; icon?: string }; published: boolean; sort: number; updated_at: string;
+}
+export interface PostRow {
+  id: string; slug: string; title: string; excerpt: string | null; category: string | null; cover: string | null; body: string;
+  author: string | null; published_at: string; status: 'draft' | 'published'; featured: boolean; seo: SeoFields; updated_at: string;
+}
+
+const j = (v: any) => (typeof v === 'string' ? JSON.parse(v) : v);
+const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
+
+/** First run: fill the CMS with the agency's starting content so the site works immediately. */
+async function seed() {
+  const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
+  if (done) return;
+  await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
+  for (const p of seedPages()) {
+    await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
+  }
+  for (const p of SEED_POSTS) {
+    await q('INSERT INTO posts (id, slug, title, excerpt, category, body, author, published_at, status, featured, seo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (slug) DO NOTHING', [newId('b_'), p.slug, p.title, p.excerpt, p.category, p.body, 'Dr. Digital Ads SEO team', p.date, 'published', !!p.featured, JSON.stringify({ description: p.excerpt })]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('seeded', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+export function ensureSeed() {
+  if (!g.__ddaSeed) g.__ddaSeed = seed().catch((e) => { g.__ddaSeed = undefined; throw e; });
+  return g.__ddaSeed;
+}
+
+export const getSettings = cache(async () => {
+  await ensureSeed();
+  const rows = await q<any>("SELECT key, value FROM settings WHERE key IN ('site','seo','code')");
+  const m = Object.fromEntries(rows.map((r) => [r.key, j(r.value)]));
+  return {
+    site: { ...SEED_SITE, ...(m.site || {}) } as SiteSettings,
+    seo: { ...SEED_SEO, ...(m.seo || {}) } as SeoSettings,
+    code: { ...SEED_CODE, ...(m.code || {}) } as CodeSettings,
+  };
+});
+
+export async function saveSetting(key: 'site' | 'seo' | 'code', value: unknown) {
+  await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [key, JSON.stringify(value)]);
+}
+
+const mapPage = (r: any): PageRow => ({ ...r, sections: j(r.sections) || [], seo: j(r.seo) || {}, card: j(r.card) || {} });
+const mapPost = (r: any): PostRow => ({ ...r, seo: j(r.seo) || {}, published_at: r.published_at instanceof Date ? r.published_at.toISOString().slice(0, 10) : String(r.published_at).slice(0, 10) });
+
+export const getPage = cache(async (slug: string, includeDrafts = false) => {
+  await ensureSeed();
+  const r = await one<any>(`SELECT * FROM pages WHERE slug = $1 ${includeDrafts ? '' : 'AND published = true'}`, [slug]);
+  return r ? mapPage(r) : null;
+});
+export async function getPageById(id: string) {
+  const r = await one<any>('SELECT * FROM pages WHERE id = $1', [id]);
+  return r ? mapPage(r) : null;
+}
+export async function listPages() {
+  await ensureSeed();
+  return (await q<any>('SELECT * FROM pages ORDER BY kind, sort, title')).map(mapPage);
+}
+export const listServices = cache(async () => {
+  await ensureSeed();
+  return (await q<any>("SELECT * FROM pages WHERE kind = 'service' AND published = true ORDER BY sort, title")).map(mapPage);
+});
+
+export const listPosts = cache(async (opts: { limit?: number; includeDrafts?: boolean } = {}) => {
+  await ensureSeed();
+  const rows = await q<any>(`SELECT * FROM posts ${opts.includeDrafts ? '' : "WHERE status = 'published' AND published_at <= CURRENT_DATE"} ORDER BY featured DESC, published_at DESC LIMIT $1`, [opts.limit ?? 500]);
+  return rows.map(mapPost);
+});
+export const getPost = cache(async (slug: string, includeDrafts = false) => {
+  await ensureSeed();
+  const r = await one<any>(`SELECT * FROM posts WHERE slug = $1 ${includeDrafts ? '' : "AND status = 'published'"}`, [slug]);
+  return r ? mapPost(r) : null;
+});
+export async function getPostById(id: string) {
+  const r = await one<any>('SELECT * FROM posts WHERE id = $1', [id]);
+  return r ? mapPost(r) : null;
+}
+
+export async function findRedirect(path: string) {
+  const r = await one<any>('SELECT id, to_path, code FROM redirects WHERE from_path = $1', [path]);
+  if (r) await q('UPDATE redirects SET hits = hits + 1 WHERE id = $1', [r.id]);
+  return r as { to_path: string; code: number } | null;
+}
+
+/** Turns relative paths into absolute URLs for metadata (OG images, canonicals). */
+export function absUrl(siteUrl: string, path?: string | null) {
+  if (!path) return undefined;
+  if (/^https?:\/\//.test(path)) return path;
+  return siteUrl.replace(/\/$/, '') + (path.startsWith('/') ? path : '/' + path);
+}
+
+export function slugify(s: string) {
+  return s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/]+/g, '-').replace(/\/{2,}/g, '/').replace(/^[-/]+|[-/]+$/g, '').slice(0, 120);
+}

@@ -1,0 +1,170 @@
+import 'server-only';
+import path from 'node:path';
+import fs from 'node:fs';
+import { dataDir } from './paths';
+
+/**
+ * Tiny database layer with plain parameterized SQL.
+ * - DATABASE_URL set  -> PostgreSQL via `pg`
+ * - DATABASE_URL not a postgres:// URL -> embedded PGlite (real Postgres in WASM) stored in DATA_DIR/db (default ./data/db)
+ * Both speak the same SQL, so the schema below works for both.
+ */
+type Row = Record<string, any>;
+interface Db {
+  query<T = Row>(text: string, params?: unknown[]): Promise<T[]>;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS clients (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  website TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('admin','staff','client')),
+  client_id TEXT REFERENCES clients(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS monthly_reports (
+  id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+  month TEXT NOT NULL,
+  title TEXT NOT NULL,
+  pdf_path TEXT,
+  pdf_name TEXT,
+  highlights TEXT,
+  metrics JSONB NOT NULL DEFAULT '{}'::jsonb,
+  uploaded_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (client_id, month)
+);
+CREATE TABLE IF NOT EXISTS rankings (
+  id BIGSERIAL PRIMARY KEY,
+  report_id TEXT NOT NULL REFERENCES monthly_reports(id) ON DELETE CASCADE,
+  keyword TEXT NOT NULL,
+  position INTEGER,
+  search_volume INTEGER,
+  url TEXT
+);
+CREATE INDEX IF NOT EXISTS rankings_report_idx ON rankings(report_id);
+CREATE TABLE IF NOT EXISTS analyses (
+  id TEXT PRIMARY KEY,
+  url TEXT NOT NULL,
+  host TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  data JSONB NOT NULL,
+  created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  client_id TEXT REFERENCES clients(id) ON DELETE SET NULL,
+  prepared_for TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS analyses_client_idx ON analyses(client_id);
+CREATE TABLE IF NOT EXISTS leads (
+  id TEXT PRIMARY KEY,
+  analysis_id TEXT REFERENCES analyses(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  website TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'analyzer';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS message TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS service TEXT;
+CREATE TABLE IF NOT EXISTS pages (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL DEFAULT 'page',
+  title TEXT NOT NULL,
+  sections JSONB NOT NULL DEFAULT '[]'::jsonb,
+  seo JSONB NOT NULL DEFAULT '{}'::jsonb,
+  card JSONB NOT NULL DEFAULT '{}'::jsonb,
+  published BOOLEAN NOT NULL DEFAULT true,
+  sort INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS posts (
+  id TEXT PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  excerpt TEXT,
+  category TEXT,
+  cover TEXT,
+  body TEXT NOT NULL DEFAULT '',
+  author TEXT,
+  published_at DATE NOT NULL DEFAULT CURRENT_DATE,
+  status TEXT NOT NULL DEFAULT 'draft',
+  featured BOOLEAN NOT NULL DEFAULT false,
+  seo JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value JSONB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS media (
+  id TEXT PRIMARY KEY,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  alt TEXT,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS redirects (
+  id TEXT PRIMARY KEY,
+  from_path TEXT NOT NULL UNIQUE,
+  to_path TEXT NOT NULL,
+  code INTEGER NOT NULL DEFAULT 301,
+  hits INTEGER NOT NULL DEFAULT 0
+);
+`;
+
+const g = globalThis as unknown as { __ddaDb?: Promise<Db> };
+
+async function create(): Promise<Db> {
+  const url = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || '') ? process.env.DATABASE_URL : '';
+  let db: Db;
+  if (url) {
+    const { Pool } = await import('pg');
+    const pool = new Pool({ connectionString: url, max: 10 });
+    db = { query: async (text, params = []) => (await pool.query(text, params as any[])).rows };
+  } else {
+    const { PGlite } = await import('@electric-sql/pglite');
+    const dir = dataDir(process.env.DATA_DIR, './data');
+    fs.mkdirSync(dir, { recursive: true });
+    const dbDir = path.join(dir, 'db');
+    fs.mkdirSync(dbDir, { recursive: true });
+    const lite = new PGlite(dbDir);
+    db = { query: async (text, params = []) => (await lite.query(text, params as any[])).rows as any };
+    // PGlite runs one statement per query call
+    for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) await lite.exec(stmt);
+    return db;
+  }
+  for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) await db.query(stmt);
+  return db;
+}
+
+export function getDb(): Promise<Db> {
+  if (!g.__ddaDb) g.__ddaDb = create();
+  return g.__ddaDb;
+}
+
+export async function q<T = Row>(text: string, params: unknown[] = []): Promise<T[]> {
+  const db = await getDb();
+  return db.query<T>(text, params);
+}
+
+export async function one<T = Row>(text: string, params: unknown[] = []): Promise<T | null> {
+  const rows = await q<T>(text, params);
+  return rows[0] ?? null;
+}
+
+export function newId(prefix = ''): string {
+  return prefix + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+}

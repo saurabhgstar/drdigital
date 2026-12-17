@@ -1,5 +1,6 @@
 import 'server-only';
 import path from 'node:path';
+import fs from 'node:fs';
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import type { AnalysisResult, Status } from './analyzer/types';
@@ -30,7 +31,8 @@ const s = StyleSheet.create({
 });
 
 function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult; preparedFor?: string | null; preparedBy?: string | null; reportId: string }) {
-  const logo = path.join(process.cwd(), 'public', 'logo.png');
+  // The logo is optional: hosts that move /public elsewhere still get a PDF, just without it.
+  const logo = [path.join(process.cwd(), 'public', 'logo.png'), path.join(process.cwd(), '..', 'public_html', 'logo.png')].find((f) => fs.existsSync(f));
   const issues = r.checks.filter((c) => c.status === 'fail' || c.status === 'warn');
   const passed = r.checks.filter((c) => c.status === 'pass');
   const date = new Date(r.checkedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -40,7 +42,7 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
       <Page size="A4" style={s.page}>
         <View style={s.head}>
           <View style={[s.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-            <View style={s.logoBox}><Image src={logo} /></View>
+            {logo ? <View style={s.logoBox}><Image src={logo} /></View> : <Text style={{ fontSize: 16, color: '#fff', fontFamily: 'Helvetica-Bold' }}>Dr. Digital Ads</Text>}
             <Text style={{ fontSize: 8.5, color: '#B6BFDC', textAlign: 'right' }}>Report ID {reportId}{'\n'}Prepared {date}</Text>
           </View>
           <Text style={s.eyebrow}>SEO ANALYSIS REPORT</Text>

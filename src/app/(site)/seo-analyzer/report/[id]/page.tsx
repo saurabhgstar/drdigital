@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import ReportView from '@/components/ReportView';
-import { one, q } from '@/lib/db';
-import { getUser, isTeam } from '@/lib/auth';
-import type { AnalysisResult } from '@/lib/analyzer/types';
+import ReportView from '../../../../../components/ReportView';
+import { one, q } from '../../../../../lib/db';
+import { getUser, isTeam } from '../../../../../lib/auth';
+import type { AnalysisResult } from '../../../../../lib/analyzer/types';
 import { attachToClient, submitLead } from './actions';
 
 export const metadata: Metadata = { title: 'SEO report', robots: { index: false } };

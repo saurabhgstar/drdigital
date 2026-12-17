@@ -1,4 +1,4 @@
-import { monthLabel, type MonthlyReport } from '@/lib/portal';
+import { monthLabel, type MonthlyReport } from '../lib/portal';
 
 export default function ClientHeader({ client, latest, title }: { client: { name: string; website: string }; latest?: MonthlyReport; title?: string }) {
   return (

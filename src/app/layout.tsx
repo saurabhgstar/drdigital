@@ -1,8 +1,8 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { absUrl, getSettings } from '@/lib/cms';
-import { snippetToElements } from '@/lib/codeInject';
+import { absUrl, getSettings } from '../lib/cms';
+import { snippetToElements } from '../lib/codeInject';
 
 const PRIVATE = ['/admin', '/dashboard', '/login', '/setup'];
 

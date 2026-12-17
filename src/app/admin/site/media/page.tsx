@@ -1,5 +1,5 @@
-import { requireUser } from '@/lib/auth';
-import MediaManager from '@/components/admin/MediaManager';
+import { requireUser } from '../../../../lib/auth';
+import MediaManager from '../../../../components/admin/MediaManager';
 
 export const metadata = { title: 'Media library' };
 

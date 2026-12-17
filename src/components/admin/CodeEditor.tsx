@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { CodeSettings } from '@/cms/schema';
+import type { CodeSettings } from '../../cms/schema';
 import { useSave } from './useSave';
 
 const BOXES: { key: keyof CodeSettings; title: string; help: string }[] = [

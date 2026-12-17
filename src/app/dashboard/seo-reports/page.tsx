@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
-import { q } from '@/lib/db';
-import { resolveClient } from '@/lib/portal';
-import ClientHeader, { NoClient } from '@/components/ClientHeader';
+import { requireUser } from '../../../lib/auth';
+import { q } from '../../../lib/db';
+import { resolveClient } from '../../../lib/portal';
+import ClientHeader, { NoClient } from '../../../components/ClientHeader';
 
 export const metadata = { title: 'SEO analyzer reports' };
 

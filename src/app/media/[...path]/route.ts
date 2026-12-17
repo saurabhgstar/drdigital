@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readFile } from '@/lib/storage';
+import { readFile } from '../../../lib/storage';
 
 export const runtime = 'nodejs';
 

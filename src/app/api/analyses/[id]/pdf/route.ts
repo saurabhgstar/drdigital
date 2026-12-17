@@ -1,7 +1,7 @@
-import { one } from '@/lib/db';
-import { getUser } from '@/lib/auth';
-import { renderReportPdf } from '@/lib/pdf';
-import type { AnalysisResult } from '@/lib/analyzer/types';
+import { one } from '../../../../../lib/db';
+import { getUser } from '../../../../../lib/auth';
+import { renderReportPdf } from '../../../../../lib/pdf';
+import type { AnalysisResult } from '../../../../../lib/analyzer/types';
 
 export const runtime = 'nodejs';
 

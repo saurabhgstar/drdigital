@@ -1,8 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { requireUser, isTeam } from '@/lib/auth';
-import DashNav from '@/components/DashNav';
+import { requireUser, isTeam } from '../../lib/auth';
+import DashNav from '../../components/DashNav';
 import { logout } from '../login/actions';
 
 export default async function DashLayout({ children }: { children: React.ReactNode }) {

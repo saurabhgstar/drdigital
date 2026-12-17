@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { analyze } from '@/lib/analyzer';
-import { q, newId } from '@/lib/db';
-import { getUser, isTeam } from '@/lib/auth';
-import { rateLimit } from '@/lib/rateLimit';
+import { analyze } from '../../../lib/analyzer';
+import { q, newId } from '../../../lib/db';
+import { getUser, isTeam } from '../../../lib/auth';
+import { rateLimit } from '../../../lib/rateLimit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;

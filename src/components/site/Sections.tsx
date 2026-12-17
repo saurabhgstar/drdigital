@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import Icon from '@/cms/Icon';
-import type { Section } from '@/cms/schema';
-import { getSettings, listPosts, listServices } from '@/lib/cms';
-import { renderMarkdown, readingTime } from '@/lib/markdown';
-import { submitContact } from '@/app/(site)/actions';
+import Icon from '../../cms/Icon';
+import type { Section } from '../../cms/schema';
+import { getSettings, listPosts, listServices } from '../../lib/cms';
+import { renderMarkdown, readingTime } from '../../lib/markdown';
+import { submitContact } from '../../app/(site)/actions';
 
 type Ctx = { slug: string; title: string; sent?: boolean; error?: string };
 const bgc = (bg?: string) => `bg-${bg || 'white'}`;

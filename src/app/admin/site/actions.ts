@@ -1,10 +1,10 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { q, one, newId } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
-import { getPage, slugify } from '@/lib/cms';
-import { SECTION_MAP } from '@/cms/schema';
+import { q, one, newId } from '../../../lib/db';
+import { requireUser } from '../../../lib/auth';
+import { getPage, slugify } from '../../../lib/cms';
+import { SECTION_MAP } from '../../../cms/schema';
 
 const back: (path: string, msg: string, kind?: 'ok' | 'err') => never = (path, msg, kind = 'ok') => redirect(`${path}?${kind}=${encodeURIComponent(msg)}`);
 const sid = () => 's' + Math.random().toString(36).slice(2, 10);

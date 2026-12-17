@@ -3,10 +3,10 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import Papa from 'papaparse';
 import { z } from 'zod';
-import { q, one, newId } from '@/lib/db';
-import { hashPassword, requireUser } from '@/lib/auth';
-import { saveFile, deleteFile } from '@/lib/storage';
-import { METRICS, monthLabel } from '@/lib/portal';
+import { q, one, newId } from '../../lib/db';
+import { hashPassword, requireUser } from '../../lib/auth';
+import { saveFile, deleteFile } from '../../lib/storage';
+import { METRICS, monthLabel } from '../../lib/portal';
 
 const team = () => requireUser(['admin', 'staff']);
 const back: (path: string, msg: string, kind?: 'ok' | 'err') => never = (path, msg, kind = 'ok') => redirect(`${path}${path.includes('?') ? '&' : '?'}${kind}=${encodeURIComponent(msg)}`);

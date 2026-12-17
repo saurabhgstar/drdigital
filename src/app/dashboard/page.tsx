@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { requireUser } from '@/lib/auth';
-import { METRICS, delta, fmtNum, getReports, monthLabel, resolveClient } from '@/lib/portal';
-import ClientHeader, { NoClient } from '@/components/ClientHeader';
-import TrendChart from '@/components/TrendChart';
+import { requireUser } from '../../lib/auth';
+import { METRICS, delta, fmtNum, getReports, monthLabel, resolveClient } from '../../lib/portal';
+import ClientHeader, { NoClient } from '../../components/ClientHeader';
+import TrendChart from '../../components/TrendChart';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 

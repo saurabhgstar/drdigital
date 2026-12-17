@@ -1,6 +1,6 @@
-import { requireUser } from '@/lib/auth';
-import { getReports, monthLabel, resolveClient } from '@/lib/portal';
-import ClientHeader, { NoClient } from '@/components/ClientHeader';
+import { requireUser } from '../../../lib/auth';
+import { getReports, monthLabel, resolveClient } from '../../../lib/portal';
+import ClientHeader, { NoClient } from '../../../components/ClientHeader';
 
 export const metadata = { title: 'Reports' };
 

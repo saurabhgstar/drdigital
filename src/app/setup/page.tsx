@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { one, q, newId } from '@/lib/db';
-import { createSession, hashPassword } from '@/lib/auth';
+import { one, q, newId } from '../../lib/db';
+import { createSession, hashPassword } from '../../lib/auth';
 
 export const metadata = { title: 'First-time setup', robots: { index: false } };
 export const dynamic = 'force-dynamic';

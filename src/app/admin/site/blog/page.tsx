@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
-import { listPosts } from '@/lib/cms';
-import Flash from '@/components/Flash';
+import { requireUser } from '../../../../lib/auth';
+import { listPosts } from '../../../../lib/cms';
+import Flash from '../../../../components/Flash';
 import { createPost, deletePost } from '../actions';
 
 export const metadata = { title: 'Blog posts' };

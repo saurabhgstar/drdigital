@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
-import { requireUser } from '@/lib/auth';
-import { getPageById, getSettings } from '@/lib/cms';
-import PageEditor from '@/components/admin/PageEditor';
+import { requireUser } from '../../../../../lib/auth';
+import { getPageById, getSettings } from '../../../../../lib/cms';
+import PageEditor from '../../../../../components/admin/PageEditor';
 
 export const metadata = { title: 'Edit page' };
 

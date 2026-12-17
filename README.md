@@ -49,22 +49,6 @@ Then open **`/setup`** once to create the first admin account. The page switches
 | `STORAGE_DIR` | Folder for uploaded PDFs. It must persist between deploys. |
 | `PUBLIC_SITE_URL` | Main website address, used for links and in the PDF. |
 
-### Hostinger (Node.js hosting)
-
-This repo deploys to Hostinger as a **Node.js website** from GitHub (`main` branch, auto-deploy on push). Build: `npm run build`, start: `next start`, Node 22.
-
-Set these in hPanel → Websites → Manage → Node.js → **Environment variables** (never in Git):
-
-| Variable | Value |
-|---|---|
-| `SESSION_SECRET` | long random string (48+ characters) |
-| `SETUP_TOKEN` | random code (16+ characters); type it on `/setup` once to create the first admin |
-| `DATA_DIR` | `~/dda-data` – keeps the database and uploads in your home folder so they survive every redeploy |
-| `PUBLIC_SITE_URL` | `https://your-domain` |
-| `PAGESPEED_API_KEY`, `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | optional SEO data sources |
-
-Do not use Hostinger's MySQL "set up database" option for this app: it writes a MySQL `DATABASE_URL`, and this app uses its built-in database in `DATA_DIR` (or a PostgreSQL URL).
-
 ### Hosting
 
 - **VPS (recommended):** for example DigitalOcean, AWS Lightsail or Hostinger VPS. Run `npm start` behind Nginx with HTTPS, and keep `./data` on the server disk. Use PM2 or systemd to keep it running.

@@ -1,6 +1,6 @@
-import { q } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
-import Flash from '@/components/Flash';
+import { q } from '../../../lib/db';
+import { requireUser } from '../../../lib/auth';
+import Flash from '../../../components/Flash';
 import { addUser, deleteUser } from '../actions';
 
 export const metadata = { title: 'Team members' };

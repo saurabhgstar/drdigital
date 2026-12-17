@@ -2,9 +2,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { absUrl, findRedirect, getPost, getSettings, listPosts } from '@/lib/cms';
-import { renderMarkdown, readingTime } from '@/lib/markdown';
-import { getUser, isTeam } from '@/lib/auth';
+import { absUrl, findRedirect, getPost, getSettings, listPosts } from '../../../../lib/cms';
+import { renderMarkdown, readingTime } from '../../../../lib/markdown';
+import { getUser, isTeam } from '../../../../lib/auth';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
 

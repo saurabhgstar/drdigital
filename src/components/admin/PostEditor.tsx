@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import type { SeoFields } from '@/cms/schema';
+import type { SeoFields } from '../../cms/schema';
 import MarkdownEditor from './MarkdownEditor';
 import MediaPicker from './MediaPicker';
 import SeoPanel from './SeoPanel';

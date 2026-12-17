@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getUser } from '@/lib/auth';
+import { getUser } from '../../lib/auth';
 import { login } from './actions';
 
 export const metadata: Metadata = { title: 'Client login' };

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import AnalyzerForm from './AnalyzerForm';
-import { LOCATION_OPTIONS } from '@/lib/analyzer/dataforseo';
+import { LOCATION_OPTIONS } from '../../../lib/analyzer/dataforseo';
 
 export const metadata: Metadata = { title: 'Free SEO Analyzer', description: 'Get a complete, honest SEO report for any website in about a minute.' };
 

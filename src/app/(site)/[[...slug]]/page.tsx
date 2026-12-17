@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
-import Sections from '@/components/site/Sections';
-import { absUrl, findRedirect, getPage, getSettings } from '@/lib/cms';
-import { getUser, isTeam } from '@/lib/auth';
+import Sections from '../../../components/site/Sections';
+import { absUrl, findRedirect, getPage, getSettings } from '../../../lib/cms';
+import { getUser, isTeam } from '../../../lib/auth';
 
 type Props = { params: Promise<{ slug?: string[] }>; searchParams: Promise<{ sent?: string; e?: string; preview?: string }> };
 

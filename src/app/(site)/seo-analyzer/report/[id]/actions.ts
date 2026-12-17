@@ -1,9 +1,9 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { q, one, newId } from '@/lib/db';
-import { getUser, isTeam } from '@/lib/auth';
-import { rateLimit } from '@/lib/rateLimit';
+import { q, one, newId } from '../../../../../lib/db';
+import { getUser, isTeam } from '../../../../../lib/auth';
+import { rateLimit } from '../../../../../lib/rateLimit';
 import { headers } from 'next/headers';
 
 export async function attachToClient(fd: FormData) {

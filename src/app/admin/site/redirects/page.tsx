@@ -1,6 +1,6 @@
-import { requireUser } from '@/lib/auth';
-import { q } from '@/lib/db';
-import Flash from '@/components/Flash';
+import { requireUser } from '../../../../lib/auth';
+import { q } from '../../../../lib/db';
+import Flash from '../../../../components/Flash';
 import { addRedirect, deleteRedirect } from '../actions';
 
 export const metadata = { title: 'Redirects' };

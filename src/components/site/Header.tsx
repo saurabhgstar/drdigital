@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { getSettings } from '@/lib/cms';
+import { getSettings } from '../../lib/cms';
 import MobileMenu from './MobileMenu';
 
 export default async function Header() {

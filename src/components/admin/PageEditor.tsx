@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { SECTIONS, SECTION_MAP, ICONS, type Section, type SeoFields } from '@/cms/schema';
+import { SECTIONS, SECTION_MAP, ICONS, type Section, type SeoFields } from '../../cms/schema';
 import Fields from './FieldEditor';
 import SeoPanel from './SeoPanel';
 import { useSave } from './useSave';

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { getSettings } from '@/lib/cms';
+import { getSettings } from '../../lib/cms';
 
 const SOCIAL_LABEL: Record<string, string> = { facebook: 'f', instagram: 'IG', youtube: 'YT', pinterest: 'P', linkedin: 'in', x: 'X', twitter: 'X', whatsapp: 'WA' };
 

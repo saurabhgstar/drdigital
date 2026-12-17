@@ -1,6 +1,6 @@
-import { one } from '@/lib/db';
-import { getUser, isTeam } from '@/lib/auth';
-import { readFile } from '@/lib/storage';
+import { one } from '../../../../../lib/db';
+import { getUser, isTeam } from '../../../../../lib/auth';
+import { readFile } from '../../../../../lib/storage';
 
 export const runtime = 'nodejs';
 

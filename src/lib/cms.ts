@@ -1,9 +1,9 @@
 import 'server-only';
 import { cache } from 'react';
 import { q, one, newId } from './db';
-import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '@/cms/seed';
-import { SEED_POSTS } from '@/cms/seedPosts';
-import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '@/cms/schema';
+import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '../cms/seed';
+import { SEED_POSTS } from '../cms/seedPosts';
+import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
 export interface PageRow {
   id: string; slug: string; kind: 'page' | 'service'; title: string; sections: Section[]; seo: SeoFields;

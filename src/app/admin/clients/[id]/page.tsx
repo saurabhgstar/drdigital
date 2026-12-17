@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { q, one } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
-import { METRICS, getReports, monthLabel } from '@/lib/portal';
-import Flash from '@/components/Flash';
+import { q, one } from '../../../../lib/db';
+import { requireUser } from '../../../../lib/auth';
+import { METRICS, getReports, monthLabel } from '../../../../lib/portal';
+import Flash from '../../../../components/Flash';
 import { addUser, deleteClient, deleteReport, deleteUser, uploadReport } from '../../actions';
 
 export const metadata = { title: 'Client' };

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
-import { requireUser } from '@/lib/auth';
-import { getPostById, getSettings, listPosts } from '@/lib/cms';
-import PostEditor from '@/components/admin/PostEditor';
+import { requireUser } from '../../../../../lib/auth';
+import { getPostById, getSettings, listPosts } from '../../../../../lib/cms';
+import PostEditor from '../../../../../components/admin/PostEditor';
 
 export const metadata = { title: 'Edit post' };
 

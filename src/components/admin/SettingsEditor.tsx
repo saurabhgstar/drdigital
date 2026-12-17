@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { Field } from '@/cms/schema';
+import type { Field } from '../../cms/schema';
 import Fields from './FieldEditor';
 import { useSave } from './useSave';
 

@@ -1,5 +1,5 @@
 'use client';
-import type { SeoFields } from '@/cms/schema';
+import type { SeoFields } from '../../cms/schema';
 import MediaPicker from './MediaPicker';
 
 function Count({ n, min, max }: { n: number; min: number; max: number }) {

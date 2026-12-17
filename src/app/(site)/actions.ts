@@ -2,8 +2,8 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { q, newId } from '@/lib/db';
-import { rateLimit } from '@/lib/rateLimit';
+import { q, newId } from '../../lib/db';
+import { rateLimit } from '../../lib/rateLimit';
 
 const Contact = z.object({
   name: z.string().trim().min(1).max(80),

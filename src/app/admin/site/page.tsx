@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
-import { listPages } from '@/lib/cms';
-import Flash from '@/components/Flash';
+import { requireUser } from '../../../lib/auth';
+import { listPages } from '../../../lib/cms';
+import Flash from '../../../components/Flash';
 import { createPage, deletePage } from './actions';
 
 export const metadata = { title: 'Website pages' };

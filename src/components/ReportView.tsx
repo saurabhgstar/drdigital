@@ -1,4 +1,4 @@
-import type { AnalysisResult, Status } from '@/lib/analyzer/types';
+import type { AnalysisResult, Status } from '../lib/analyzer/types';
 
 const tone = (v: number | null) => (v == null ? 'var(--muted)' : v >= 80 ? 'var(--good)' : v >= 60 ? 'var(--mid)' : 'var(--bad)');
 const label: Record<Status, string> = { fail: 'Error', warn: 'Warning', pass: 'Passed', info: 'Info' };

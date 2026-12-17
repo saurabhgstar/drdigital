@@ -1,5 +1,5 @@
 'use client';
-import type { Field } from '@/cms/schema';
+import type { Field } from '../../cms/schema';
 import MediaPicker from './MediaPicker';
 import MarkdownEditor from './MarkdownEditor';
 

@@ -1,9 +1,9 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import { one } from '@/lib/db';
-import { createSession, destroySession, verifyPassword } from '@/lib/auth';
-import { rateLimit } from '@/lib/rateLimit';
+import { one } from '../../lib/db';
+import { createSession, destroySession, verifyPassword } from '../../lib/auth';
+import { rateLimit } from '../../lib/rateLimit';
 
 export async function login(fd: FormData) {
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'local';

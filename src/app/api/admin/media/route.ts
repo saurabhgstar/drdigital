@@ -1,9 +1,9 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { NextResponse } from 'next/server';
-import { getUser, isTeam } from '@/lib/auth';
-import { q, one, newId } from '@/lib/db';
-import { deleteFile, storageRoot } from '@/lib/storage';
+import { getUser, isTeam } from '../../../../lib/auth';
+import { q, one, newId } from '../../../../lib/db';
+import { deleteFile, storageRoot } from '../../../../lib/storage';
 
 export const runtime = 'nodejs';
 const MAX = 8 * 1024 * 1024;

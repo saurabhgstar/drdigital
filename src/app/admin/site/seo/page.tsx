@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
-import { getSettings, listPages, listPosts } from '@/lib/cms';
-import { SEO_FIELDS } from '@/cms/schema';
-import SettingsEditor from '@/components/admin/SettingsEditor';
+import { requireUser } from '../../../../lib/auth';
+import { getSettings, listPages, listPosts } from '../../../../lib/cms';
+import { SEO_FIELDS } from '../../../../cms/schema';
+import SettingsEditor from '../../../../components/admin/SettingsEditor';
 
 export const metadata = { title: 'SEO settings' };
 

@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { getUser, isTeam } from '@/lib/auth';
-import { q, one, newId } from '@/lib/db';
-import { getPageById, saveSetting, slugify } from '@/lib/cms';
-import { SECTION_MAP } from '@/cms/schema';
+import { getUser, isTeam } from '../../../../lib/auth';
+import { q, one, newId } from '../../../../lib/db';
+import { getPageById, saveSetting, slugify } from '../../../../lib/cms';
+import { SECTION_MAP } from '../../../../cms/schema';
 
 export const runtime = 'nodejs';
 

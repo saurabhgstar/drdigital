@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { requireUser } from '@/lib/auth';
+import { requireUser } from '../../lib/auth';
 import { logout } from '../login/actions';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

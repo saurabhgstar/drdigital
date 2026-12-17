@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { absUrl, getSettings } from '@/lib/cms';
+import { absUrl, getSettings } from '../lib/cms';
 
 export const dynamic = 'force-dynamic';
 

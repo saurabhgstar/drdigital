@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { q } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
+import { q } from '../../../lib/db';
+import { requireUser } from '../../../lib/auth';
 
 export const metadata = { title: 'Leads' };
 

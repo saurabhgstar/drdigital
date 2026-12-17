@@ -1,6 +1,6 @@
-import { requireUser } from '@/lib/auth';
-import { getSettings } from '@/lib/cms';
-import CodeEditor from '@/components/admin/CodeEditor';
+import { requireUser } from '../../../../lib/auth';
+import { getSettings } from '../../../../lib/cms';
+import CodeEditor from '../../../../components/admin/CodeEditor';
 
 export const metadata = { title: 'Header & footer code' };
 

@@ -1,7 +1,7 @@
-import { requireUser } from '@/lib/auth';
-import { getSettings } from '@/lib/cms';
-import { SITE_FIELDS } from '@/cms/schema';
-import SettingsEditor from '@/components/admin/SettingsEditor';
+import { requireUser } from '../../../../lib/auth';
+import { getSettings } from '../../../../lib/cms';
+import { SITE_FIELDS } from '../../../../cms/schema';
+import SettingsEditor from '../../../../components/admin/SettingsEditor';
 
 export const metadata = { title: 'Site settings' };
 

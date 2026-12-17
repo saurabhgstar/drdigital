@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { q } from '@/lib/db';
-import { requireUser } from '@/lib/auth';
-import { monthLabel } from '@/lib/portal';
-import Flash from '@/components/Flash';
+import { q } from '../../lib/db';
+import { requireUser } from '../../lib/auth';
+import { monthLabel } from '../../lib/portal';
+import Flash from '../../components/Flash';
 import { createClient } from './actions';
 
 export const metadata = { title: 'Team panel' };

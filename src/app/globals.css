@@ -119,6 +119,21 @@ footer.site a:hover { color: #fff; }
 .social { width: 44px; height: 44px; border-radius: 50%; border: 1px solid #2b3670; display: inline-flex; align-items: center; justify-content: center; color: #fff !important; font-weight: 700; }
 .menu-toggle { display: none; }
 .sitehead nav a.mobile-only { display: none; }
+@media (max-width: 1240px) and (min-width: 1101px) {
+  .sitehead nav { gap: 16px; }
+  .sitehead nav a { font-size: 14.5px; }
+  .sitehead .container > a.btn { padding: 11px 16px; font-size: 14.5px; }
+}
+@media (max-width: 1100px) {
+  .sitehead .container { flex-wrap: wrap; }
+  .sitehead nav { display: none; flex-basis: 100%; flex-direction: column; gap: 4px; }
+  .sitehead nav.open { display: flex; }
+  .sitehead nav a { padding: 10px 0; }
+  .menu-toggle { display: inline-flex; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; font: 600 14px var(--head); }
+  .sitehead .container > a.btn { margin-left: auto; order: 2; }
+  .menu-toggle { order: 3; }
+  .sitehead nav { order: 4; }
+}
 @media (max-width: 900px) {
   .sitehead nav { display: none; flex-basis: 100%; flex-direction: column; gap: 4px; }
   .sitehead nav.open { display: flex; }

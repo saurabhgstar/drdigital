@@ -20,7 +20,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) return;
+  if (done) return migrate();
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -29,6 +29,27 @@ async function seed() {
     await q('INSERT INTO posts (id, slug, title, excerpt, category, body, author, published_at, status, featured, seo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (slug) DO NOTHING', [newId('b_'), p.slug, p.title, p.excerpt, p.category, p.body, 'Dr. Digital Ads SEO team', p.date, 'published', !!p.featured, JSON.stringify({ description: p.excerpt })]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('seeded', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+  await q("INSERT INTO settings (key, value) VALUES ('mig_ai_checker', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** One-time content updates for sites seeded before a feature existed. Each runs once and never undoes admin edits later. */
+async function migrate() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_ai_checker'])) return;
+  const row = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (row) {
+    const site = j(row.value);
+    const link = { label: 'AI Website Checker', url: '/ai-website-checker' };
+    if (Array.isArray(site.nav) && !site.nav.some((n: any) => n.url === link.url)) {
+      const at = site.nav.findIndex((n: any) => n.url === '/seo-analyzer');
+      site.nav.splice(at < 0 ? site.nav.length : at, 0, link);
+    }
+    for (const col of site.footerColumns || []) {
+      const at = (col.links || []).findIndex((n: any) => n.url === '/seo-analyzer');
+      if (at >= 0 && !col.links.some((n: any) => n.url === link.url)) col.links.splice(at, 0, link);
+    }
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_ai_checker', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 export function ensureSeed() {
   if (!g.__ddaSeed) g.__ddaSeed = seed().catch((e) => { g.__ddaSeed = undefined; throw e; });

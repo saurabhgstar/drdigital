@@ -26,6 +26,7 @@ export const SEED_SITE: SiteSettings = {
     { label: 'About us', url: '/about' },
     { label: 'Blog', url: '/blog' },
     { label: 'Contact', url: '/contact' },
+    { label: 'AI Website Checker', url: '/ai-website-checker' },
     { label: 'Free SEO Analyzer', url: '/seo-analyzer', highlight: true },
   ],
   topbarText: 'Certified Google & Meta Ads experts · 24/7 support',
@@ -39,7 +40,7 @@ export const SEED_SITE: SiteSettings = {
     ] },
     { title: 'Company', links: [
       { label: 'About us', url: '/about' }, { label: 'Portfolio & testimonials', url: '/portfolio' }, { label: 'Blog', url: '/blog' },
-      { label: 'Contact', url: '/contact' }, { label: 'Free SEO Analyzer', url: '/seo-analyzer' }, { label: 'Client login', url: '/login' },
+      { label: 'Contact', url: '/contact' }, { label: 'AI Website Checker', url: '/ai-website-checker' }, { label: 'Free SEO Analyzer', url: '/seo-analyzer' }, { label: 'Client login', url: '/login' },
     ] },
   ],
   copyright: '© {year} Dr. Digital Ads. All rights reserved.',

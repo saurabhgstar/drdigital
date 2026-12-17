@@ -19,12 +19,15 @@ export async function attachToClient(fd: FormData) {
 
 const Lead = z.object({ id: z.string().max(40), name: z.string().trim().min(1).max(80), email: z.string().trim().email().max(120), phone: z.string().trim().max(30).optional() });
 
+const backTo = (fd: FormData) => (fd.get('from') === 'ai' ? '/ai-website-checker/report' : '/seo-analyzer/report');
+
 export async function submitLead(fd: FormData) {
+  const base = backTo(fd);
   const ip = (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'local';
   const parsed = Lead.safeParse({ id: fd.get('id'), name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone') || undefined });
-  if (!parsed.success) redirect(`/seo-analyzer/report/${String(fd.get('id'))}`);
-  if (!rateLimit(`lead:${ip}`, 10, 60 * 60 * 1000)) redirect(`/seo-analyzer/report/${parsed.data.id}?lead=1`);
+  if (!parsed.success) redirect(`${base}/${String(fd.get('id'))}`);
+  if (!rateLimit(`lead:${ip}`, 10, 60 * 60 * 1000)) redirect(`${base}/${parsed.data.id}?lead=1`);
   const a = await one<any>('SELECT url FROM analyses WHERE id = $1', [parsed.data.id]);
   await q('INSERT INTO leads (id, analysis_id, name, email, phone, website) VALUES ($1,$2,$3,$4,$5,$6)', [newId('l_'), a ? parsed.data.id : null, parsed.data.name, parsed.data.email, parsed.data.phone ?? null, a?.url ?? null]);
-  redirect(`/seo-analyzer/report/${parsed.data.id}?lead=1`);
+  redirect(`${base}/${parsed.data.id}?lead=1`);
 }

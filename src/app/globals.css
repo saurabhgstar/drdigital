@@ -21,6 +21,7 @@ h1, h2, h3 { font-family: var(--head); letter-spacing: -0.02em; margin: 0; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
 .grid { display: grid; gap: 16px; }
 .cols-auto { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .row { display: flex; flex-wrap: wrap; gap: 16px; }
 .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
 .pill.fail { background: #fde8e9; color: var(--bad); }

@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       const p = PageZ.parse(body.page);
       const slug = slugify(p.slug);
       if (slug === '' && !(await one('SELECT id FROM pages WHERE id = $1 AND slug = $2', [p.id, '']))) return NextResponse.json({ error: 'Please enter a page address (slug).' }, { status: 400 });
-      if (/^(admin|dashboard|login|setup|api|media|blog\/|seo-analyzer)/.test(slug)) return NextResponse.json({ error: `The address "/${slug}" is reserved. Please choose another.` }, { status: 400 });
+      if (/^(admin|dashboard|login|setup|api|media|blog\/|seo-analyzer|ai-website-checker)/.test(slug)) return NextResponse.json({ error: `The address "/${slug}" is reserved. Please choose another.` }, { status: 400 });
       const clash = await one<any>('SELECT id FROM pages WHERE slug = $1 AND id <> $2', [slug, p.id]);
       if (clash) return NextResponse.json({ error: `Another page already uses "/${slug}".` }, { status: 400 });
       const sections = p.sections.filter((s) => SECTION_MAP[s.type]);

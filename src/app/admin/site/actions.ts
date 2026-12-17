@@ -16,7 +16,7 @@ export async function createPage(fd: FormData) {
   const template = String(fd.get('template') || 'blank');
   if (!title) back('/admin/site', 'Please enter a page name.', 'err');
   let slug = slugify(String(fd.get('slug') || '') || (kind === 'service' ? `services/${title}` : title));
-  if (!slug || /^(admin|dashboard|login|setup|api|media|blog\/|seo-analyzer)/.test(slug)) back('/admin/site', 'Please choose a different page address.', 'err');
+  if (!slug || /^(admin|dashboard|login|setup|api|media|blog\/|seo-analyzer|ai-website-checker)/.test(slug)) back('/admin/site', 'Please choose a different page address.', 'err');
   if (await one('SELECT id FROM pages WHERE slug = $1', [slug])) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
   let sections: any[] = [];
   if (template === 'service') {

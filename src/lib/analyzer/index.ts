@@ -4,6 +4,7 @@ import { normalizeUrl, safeFetch } from '../ssrf';
 import { runPageSpeed } from './pagespeed';
 import { getBacklinkData, locationName } from './dataforseo';
 import { collectDetails } from './details';
+import { areaResults } from './areas';
 import { CATEGORY_LABELS, type AnalysisResult, type Category, type Check, type Metric, type Status } from './types';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -500,7 +501,8 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
   }
 
   // ---------- 8. Plain-English summary (facts only) ----------
-  const scored = categoryScores.filter((c) => c.score !== null) as { label: string; score: number }[];
+  // Name the strongest and weakest of the same six areas the report and PDF show
+  const scored = areaResults({ checks, pagespeed: { mobile, desktop } } as unknown as AnalysisResult).filter((a) => a.score !== null).map((a) => ({ label: a.name, score: a.score as number }));
   const best = [...scored].sort((a, b) => b.score - a.score)[0];
   const worst = [...scored].sort((a, b) => a.score - b.score)[0];
   const strengths = checks.filter((c) => c.status === 'pass' && c.weight >= 3).slice(0, 2).map((c) => c.title.charAt(0).toLowerCase() + c.title.slice(1));

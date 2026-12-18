@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { q, one } from '../../../../lib/db';
 import { requireUser } from '../../../../lib/auth';
-import { METRICS, getReports, monthLabel } from '../../../../lib/portal';
+import { fileKind, fileSize, getReports, monthLabel } from '../../../../lib/portal';
 import Flash from '../../../../components/Flash';
-import { addUser, deleteClient, deleteReport, deleteUser, uploadReport } from '../../actions';
+import { addUser, deleteClient, deleteReport, deleteReportFile, deleteUser } from '../../actions';
+import ReportUploadForm from '../../../../components/ReportUploadForm';
 
 export const metadata = { title: 'Client' };
 
@@ -19,7 +20,6 @@ export default async function ClientAdmin({ params, searchParams }: { params: Pr
   const counts = await q<any>('SELECT report_id, COUNT(*)::int AS n FROM rankings WHERE report_id IN (SELECT id FROM monthly_reports WHERE client_id = $1) GROUP BY report_id', [id]);
   const kwCount = new Map(counts.map((c) => [c.report_id, c.n]));
   const latest = reports[0];
-  const nextMonth = new Date().toISOString().slice(0, 7);
 
   return (
     <>
@@ -37,28 +37,7 @@ export default async function ClientAdmin({ params, searchParams }: { params: Pr
       <Flash ok={sp.ok} err={sp.err} />
 
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <form action={uploadReport} className="card" style={{ flex: '1 1 460px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14 }}>
-          <input type="hidden" name="clientId" value={id} />
-          <b style={{ gridColumn: '1 / -1', fontSize: 18 }}>Upload monthly report</b>
-          <label className="field">Report month<input className="input" type="month" name="month" required defaultValue={nextMonth} /></label>
-          <label className="field">Title (optional)<input className="input" name="title" placeholder="e.g. December SEO report" maxLength={120} /></label>
-          <label className="field" style={{ gridColumn: '1 / -1' }}>Report PDF<input className="input" type="file" name="pdf" accept="application/pdf" /></label>
-          <div className="small" style={{ gridColumn: '1 / -1', fontWeight: 700 }}>Key numbers (used for the client&apos;s charts and comparisons — leave blank if not tracked)</div>
-          {METRICS.map((m) => (
-            <label key={m.key} className="field" style={{ fontSize: 12 }}>{m.label}
-              <input className="input" name={m.key} inputMode="decimal" placeholder={latest?.metrics[m.key] !== undefined ? `Last: ${latest.metrics[m.key]}` : ''} />
-            </label>
-          ))}
-          <label className="field" style={{ gridColumn: '1 / -1' }}>Keyword rankings (CSV)
-            <input className="input" type="file" name="rankings" accept=".csv,text/csv" />
-            <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>Columns: keyword, position, search_volume, url. Exports from Ahrefs, Semrush or Search Console work if you rename the columns. <a href="/rankings-template.csv" download>Download template</a></span>
-          </label>
-          <label className="field" style={{ gridColumn: '1 / -1' }}>Highlights for the client
-            <textarea className="input" name="highlights" rows={4} maxLength={3000} placeholder={'13 more keywords reached page 1.\nMobile PageSpeed improved from 51 to 72.'} />
-          </label>
-          <button className="btn btn-red" type="submit" style={{ gridColumn: '1 / -1' }}>Upload &amp; publish to client</button>
-          <p className="muted small" style={{ gridColumn: '1 / -1', margin: 0 }}>Uploading again for the same month updates that report.</p>
-        </form>
+        <ReportUploadForm clientId={id} latest={latest} />
 
         <div style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="card">
@@ -68,7 +47,13 @@ export default async function ClientAdmin({ params, searchParams }: { params: Pr
               <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #f0f2f8' }}>
                 <div style={{ minWidth: 0 }}>
                   <b>{monthLabel(r.month)}</b>
-                  <div className="muted small">{r.pdf_path ? 'PDF' : 'No PDF'} · {Object.keys(r.metrics).length} numbers · {kwCount.get(r.id) ?? 0} keywords</div>
+                  <div className="muted small">{r.pdf_path ? 'PDF' : 'No PDF'} · {r.files.length} files · {Object.keys(r.metrics).length} numbers · {kwCount.get(r.id) ?? 0} keywords</div>
+                  {r.files.map((f) => (
+                    <div key={f.id} className="small" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4 }}>
+                      <a href={`/api/files/attachments/${f.id}`}>{f.name}</a><span className="muted">{fileKind(f.name)} · {fileSize(f.size)}</span>
+                      <form action={deleteReportFile}><input type="hidden" name="id" value={f.id} /><button style={{ background: 'none', border: 0, color: 'var(--bad)', cursor: 'pointer', padding: 0, fontSize: 12 }}>Remove</button></form>
+                    </div>
+                  ))}
                 </div>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', flex: 'none' }}>
                   {r.pdf_path && <a className="small" href={`/api/files/reports/${r.id}`}>PDF</a>}

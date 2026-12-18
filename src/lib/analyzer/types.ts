@@ -54,6 +54,32 @@ export interface BacklinkData {
   fetchedAt?: string;
 }
 
+export interface PageDetails {
+  serp: { title: string; description: string; displayUrl: string };
+  headings: { level: number; text: string }[];
+  headingCounts: { h1: number; h2: number; h3: number; h4: number; h5: number; h6: number };
+  keywords: { word: string; count: number; density: number }[];
+  phrases: { phrase: string; count: number }[];
+  readability: { sentences: number; avgSentenceWords: number; flesch: number | null; label: string };
+  textHtmlRatio: number;
+  links: {
+    internal: { url: string; text: string }[]; external: { url: string; text: string; nofollow: boolean }[];
+    internalCount: number; externalCount: number; nofollowCount: number; broken: string[]; checked: number;
+  };
+  images: { total: number; missingAlt: string[]; missingAltCount: number; missingSize: number; lazy: number };
+  social: { ogTitle: string | null; ogDescription: string | null; ogImage: string | null; twitterCard: string | null };
+  schemaTypes: string[];
+  technical: {
+    status: number; finalUrl: string; redirects: string[]; responseMs: number; htmlKb: number; https: boolean;
+    canonical: string | null; metaRobots: string | null; lang: string | null; charset: string | null; viewport: string | null;
+    favicon: boolean; hreflang: number; compression: string | null; server: string | null;
+    robotsTxt: boolean; sitemapsListed: number; sitemap: { url: string; count: number; isIndex: boolean } | null;
+  };
+  security: { hsts: boolean; csp: boolean; xFrameOptions: boolean; xContentType: boolean; referrerPolicy: boolean };
+  resources: { scripts: number; externalScripts: number; stylesheets: number; iframes: number; thirdPartyDomains: string[] };
+  tech: string[];
+}
+
 export interface AnalysisResult {
   version: 1;
   url: string;
@@ -71,4 +97,6 @@ export interface AnalysisResult {
   backlinks: BacklinkData;
   quickWins: { title: string; detail: string }[];
   summary: string;
+  /** Added in v2 reports; older reports do not have it */
+  details?: PageDetails;
 }

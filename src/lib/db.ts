@@ -43,6 +43,16 @@ CREATE TABLE IF NOT EXISTS monthly_reports (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (client_id, month)
 );
+CREATE TABLE IF NOT EXISTS report_files (
+  id TEXT PRIMARY KEY,
+  report_id TEXT NOT NULL REFERENCES monthly_reports(id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS report_files_report_idx ON report_files(report_id);
 CREATE TABLE IF NOT EXISTS rankings (
   id BIGSERIAL PRIMARY KEY,
   report_id TEXT NOT NULL REFERENCES monthly_reports(id) ON DELETE CASCADE,

@@ -19,7 +19,23 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1 style={{ fontSize: 28, marginBottom: 18 }}>Clients &amp; reports</h1>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+        <h1 style={{ fontSize: 28 }}>Clients &amp; reports</h1>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Link className="btn btn-red" href="/admin/upload">Upload a report</Link>
+          <Link className="btn btn-ghost" href="/seo-analyzer">Run website analyzer</Link>
+        </div>
+      </div>
+      {clients.length === 0 && (
+        <div className="card" style={{ marginBottom: 18, background: '#F6F7FB' }}>
+          <b>How client reports work</b>
+          <ol className="muted" style={{ margin: '8px 0 0', paddingLeft: 20, lineHeight: 1.8 }}>
+            <li>Add a client on the right (with a login email and temporary password).</li>
+            <li>Click <b>Upload a report</b>: add the PDF, Excel/other files, key numbers and keyword rankings for the month.</li>
+            <li>The client logs in at <b>/login</b> and sees the reports, charts, rankings and month-on-month comparison.</li>
+          </ol>
+        </div>
+      )}
       <Flash ok={sp.ok} err={sp.err} />
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="card" style={{ flex: '2 1 520px', minWidth: 0 }}>

@@ -21,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {user.role === 'admin' && <Link className="nav" href="/admin/site/code">Header &amp; footer code</Link>}
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: '#8f9bc4', margin: '12px 0 2px 14px' }}>Clients &amp; sales</div>
         <Link className="nav" href="/admin">Clients &amp; reports</Link>
+        <Link className="nav" href="/admin/upload">Upload report</Link>
         <Link className="nav" href="/admin/leads">Leads</Link>
         <Link className="nav" href="/seo-analyzer">SEO Analyzer</Link>
         {user.role === 'admin' && <Link className="nav" href="/admin/team">Team members</Link>}

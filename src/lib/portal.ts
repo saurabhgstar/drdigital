@@ -25,7 +25,31 @@ export interface MonthlyReport {
   metrics: Partial<Record<MetricKey, number>>;
   created_at: string;
   uploader: string | null;
+  files: ReportFile[];
 }
+
+export interface ReportFile { id: string; report_id: string; name: string; mime: string; size: number }
+
+/** File types the team can attach to a report, by extension, with the content type they are served as. */
+export const ATTACH_TYPES: Record<string, string> = {
+  pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel', csv: 'text/csv',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppt: 'application/vnd.ms-powerpoint',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', txt: 'text/plain', zip: 'application/zip',
+};
+
+export function fileKind(name: string) {
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  if (ext === 'pdf') return 'PDF';
+  if (['xlsx', 'xls', 'csv'].includes(ext)) return 'Spreadsheet';
+  if (['docx', 'doc', 'txt'].includes(ext)) return 'Document';
+  if (['pptx', 'ppt'].includes(ext)) return 'Presentation';
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return 'Image';
+  if (ext === 'zip') return 'ZIP archive';
+  return 'File';
+}
+
+export const fileSize = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 export function monthLabel(m: string) {
   const [y, mo] = m.split('-').map(Number);
@@ -60,5 +84,6 @@ export async function getReports(clientId: string): Promise<MonthlyReport[]> {
     `SELECT r.*, u.name AS uploader FROM monthly_reports r LEFT JOIN users u ON u.id = r.uploaded_by WHERE r.client_id = $1 ORDER BY r.month ASC`,
     [clientId]
   );
-  return rows.map((r) => ({ ...r, metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics || {} }));
+  const files = rows.length ? await q<ReportFile>(`SELECT id, report_id, name, mime, size FROM report_files WHERE report_id IN (SELECT id FROM monthly_reports WHERE client_id = $1) ORDER BY created_at`, [clientId]) : [];
+  return rows.map((r) => ({ ...r, metrics: typeof r.metrics === 'string' ? JSON.parse(r.metrics) : r.metrics || {}, files: files.filter((f) => f.report_id === r.id) }));
 }

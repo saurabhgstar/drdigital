@@ -10,7 +10,7 @@ export default async function Leads() {
   return (
     <>
       <h1 style={{ fontSize: 28, marginBottom: 6 }}>Leads</h1>
-      <p className="muted" style={{ marginTop: 0 }}>Contact form enquiries and SEO Analyzer report requests. Promise: reply within 24 hours.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Contact form enquiries, PDF report downloads and expert review requests from the website analyzer. Promise: reply within 24 hours.</p>
       <div className="card scroll-x">
         <table className="t" style={{ minWidth: 900 }}>
           <thead><tr><th>Received</th><th>From</th><th>Name</th><th>Email</th><th>Phone</th><th>Website</th><th>Details</th><th></th></tr></thead>
@@ -20,7 +20,7 @@ export default async function Leads() {
               return (
                 <tr key={l.id}>
                   <td>{new Date(l.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}{hours > 20 && hours < 24 && <span className="pill warn" style={{ marginLeft: 6 }}>Due soon</span>}</td>
-                  <td><span className={`pill ${l.source === 'contact' ? 'pass' : 'info'}`}>{l.source === 'contact' ? 'Contact form' : 'SEO Analyzer'}</span></td>
+                  <td><span className={`pill ${l.source === 'contact' ? 'pass' : l.source === 'pdf' || l.source === 'review' ? 'warn' : 'info'}`}>{({ contact: 'Contact form', pdf: 'PDF download', review: 'Expert review request' } as Record<string, string>)[l.source] || 'Website analyzer'}</span></td>
                   <td style={{ fontWeight: 600 }}>{l.name}</td>
                   <td><a href={`mailto:${l.email}`}>{l.email}</a></td>
                   <td>{l.phone ? <a href={`tel:${l.phone}`}>{l.phone}</a> : '–'}</td>

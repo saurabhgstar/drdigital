@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import type { AnalysisResult, Status } from './analyzer/types';
+import { areaResults } from './analyzer/areas';
 
 const C = { ink: '#121B45', blue: '#3952A5', red: '#D91C22', muted: '#4A5373', line: '#DDE2EE', bg: '#F4F6FC' };
 const tone = (v: number | null) => (v == null ? C.muted : v >= 80 ? '#1A7F45' : v >= 60 ? '#9A5B00' : '#C41A20');
@@ -45,7 +46,7 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
             {logo ? <View style={s.logoBox}><Image src={logo} /></View> : <Text style={{ fontSize: 16, color: '#fff', fontFamily: 'Helvetica-Bold' }}>Dr. Digital Ads</Text>}
             <Text style={{ fontSize: 8.5, color: '#B6BFDC', textAlign: 'right' }}>Report ID {reportId}{'\n'}Prepared {date}</Text>
           </View>
-          <Text style={s.eyebrow}>SEO ANALYSIS REPORT</Text>
+          <Text style={s.eyebrow}>WEBSITE ANALYSIS REPORT</Text>
           <Text style={s.h1}>{r.host}</Text>
           <Text style={{ fontSize: 10, color: '#B6BFDC', marginTop: 4 }}>
             {[preparedFor && `Prepared for: ${preparedFor}`, preparedBy && `Prepared by: ${preparedBy}`, `Market: ${r.location}`].filter(Boolean).join('  ·  ')}
@@ -64,15 +65,36 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
             </View>
           </View>
 
-          <View style={[s.row, { marginTop: 16, gap: 8 }]}>
-            {r.categoryScores.map((c) => (
-              <View key={c.category} style={[s.card, { flex: 1 }]}>
-                <Text style={{ fontSize: 8.5, color: C.muted }}>{c.label}</Text>
-                <Text style={{ fontSize: 18, fontFamily: 'Helvetica-Bold', color: tone(c.score) }}>{c.score ?? '–'}</Text>
+          <View style={[s.row, { marginTop: 14, gap: 8 }]}>
+            {([['Errors', r.counts.fail, '#C41A20'], ['Warnings', r.counts.warn, '#9A5B00'], ['Passed', r.counts.pass, '#1A7F45']] as [string, number, string][]).map(([l, v, col]) => (
+              <View key={l} style={[s.card, { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]}>
+                <Text style={{ fontSize: 9, color: C.muted }}>{l}</Text><Text style={{ fontSize: 18, fontFamily: 'Helvetica-Bold', color: col }}>{v}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={s.h2}>Score by area</Text>
+          <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
+            {areaResults(r).map((a) => (
+              <View key={a.id} style={[s.card, { width: '32%' }]}>
+                <View style={[s.row, { justifyContent: 'space-between' }]}>
+                  <Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold' }}>{a.name}</Text>
+                  <Text style={{ fontSize: 12, fontFamily: 'Helvetica-Bold', color: tone(a.score) }}>{a.score ?? 'n/a'}</Text>
+                </View>
+                <View style={{ height: 4, backgroundColor: '#E9EDF9', borderRadius: 2, marginTop: 5 }}><View style={{ height: 4, width: `${a.score ?? 0}%`, backgroundColor: tone(a.score), borderRadius: 2 }} /></View>
+                <Text style={{ fontSize: 7.5, color: C.muted, marginTop: 4 }}>{a.score === null ? 'Needs Google PageSpeed data' : `${a.errors} errors · ${a.warnings} warnings · ${a.passed} passed`}</Text>
               </View>
             ))}
           </View>
 
+          {r.quickWins.length > 0 && (
+            <View style={{ backgroundColor: C.ink, borderRadius: 8, padding: 14, marginTop: 16 }} wrap={false}>
+              <Text style={{ color: '#fff', fontFamily: 'Helvetica-Bold', fontSize: 12, marginBottom: 6 }}>Your top {r.quickWins.length} quick wins</Text>
+              {r.quickWins.map((q, i) => (
+                <Text key={i} style={{ color: '#DCE3FA', fontSize: 9.5, lineHeight: 1.5, marginTop: 4 }}>{i + 1}. <Text style={{ color: '#fff', fontFamily: 'Helvetica-Bold' }}>{q.title}.</Text> {q.detail}</Text>
+              ))}
+            </View>
+          )}
+          {!r.details && (<>
           <Text style={s.h2}>Key measurements</Text>
           <View style={s.row}>
             <Text style={[s.th, { flex: 2 }]}>Metric</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Value</Text><Text style={[s.th, { flex: 2, paddingLeft: 12 }]}>Source</Text>
@@ -83,22 +105,114 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
             </View>
           ))}
           {!r.backlinks.connected && <Text style={[s.p, { fontSize: 8.5, color: C.muted, marginTop: 6 }]}>Backlink and keyword data is not included in this report (data source not connected). We do not estimate these numbers.</Text>}
+          </>)}
 
-          {r.quickWins.length > 0 && (
-            <View style={{ backgroundColor: C.ink, borderRadius: 8, padding: 14, marginTop: 16 }} wrap={false}>
-              <Text style={{ color: '#fff', fontFamily: 'Helvetica-Bold', fontSize: 12, marginBottom: 6 }}>Your top {r.quickWins.length} quick wins</Text>
-              {r.quickWins.map((q, i) => (
-                <Text key={i} style={{ color: '#DCE3FA', fontSize: 9.5, lineHeight: 1.5, marginTop: 4 }}>{i + 1}. <Text style={{ color: '#fff', fontFamily: 'Helvetica-Bold' }}>{q.title}.</Text> {q.detail}</Text>
-              ))}
-            </View>
-          )}
         </View>
         <Footer host={r.host} site={site} />
       </Page>
 
+
       <Page size="A4" style={[s.page, { paddingTop: 36 }]}>
         <View style={[s.body, { paddingTop: 0 }]}>
-          <Text style={[s.h2, { marginTop: 0, fontSize: 16 }]}>Issues and how to fix them</Text>
+          {r.details && (() => {
+        const d = r.details!;
+        const kv = (rows: [string, string][]) => rows.map(([k, v]) => (
+          <View key={k} style={s.row} wrap={false}><Text style={[s.td, { flex: 2, color: C.muted }]}>{k}</Text><Text style={[s.td, { flex: 3 }]}>{v}</Text></View>
+        ));
+        const yes = (b: boolean) => (b ? 'Yes' : 'No');
+        return (
+          <View>
+              <Text style={[s.h2, { marginTop: 0, fontSize: 16 }]}>Page details</Text>
+              <Text style={[s.p, { color: C.muted, marginBottom: 8 }]}>What we measured on {d.technical.finalUrl}</Text>
+          <Text style={[s.h2, { marginTop: 4 }]}>Key measurements</Text>
+          <View style={s.row}>
+            <Text style={[s.th, { flex: 2 }]}>Metric</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Value</Text><Text style={[s.th, { flex: 2, paddingLeft: 12 }]}>Source</Text>
+          </View>
+          {r.metrics.map((m) => (
+            <View key={m.label} style={s.row} wrap={false}>
+              <Text style={[s.td, { flex: 2 }]}>{m.label}</Text><Text style={[s.td, { flex: 1, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{m.value}</Text><Text style={[s.td, { flex: 2, paddingLeft: 12, color: C.muted }]}>{m.source}</Text>
+            </View>
+          ))}
+          {!r.backlinks.connected && <Text style={[s.p, { fontSize: 8.5, color: C.muted, marginTop: 6 }]}>Backlink and keyword data is not included in this report (data source not connected). We do not estimate these numbers.</Text>}
+
+              <Text style={[s.h2, { marginTop: 4 }]}>Google search preview</Text>
+              <View style={[s.card, { marginBottom: 4 }]}>
+                <Text style={{ fontSize: 8.5, color: '#202124' }}>{d.serp.displayUrl}</Text>
+                <Text style={{ fontSize: 12.5, color: '#1A0DAB', marginTop: 3 }}>{d.serp.title || '(no title tag)'}</Text>
+                <Text style={{ fontSize: 9, color: '#4D5156', marginTop: 3, lineHeight: 1.45 }}>{d.serp.description || '(no meta description: Google will pick text from the page)'}</Text>
+              </View>
+              <Text style={{ fontSize: 8.5, color: C.muted }}>Title: {d.serp.title.length} characters (best 50–60) · Description: {d.serp.description.length} characters (best 140–160) · Headings: {Object.entries(d.headingCounts).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(', ')}</Text>
+
+              <View style={[s.row, { gap: 16 }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.h2}>Most used keywords</Text>
+                  <View style={s.row}><Text style={[s.th, { flex: 3 }]}>Keyword</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Times</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Density</Text></View>
+                  {d.keywords.slice(0, 10).map((k) => (
+                    <View key={k.word} style={s.row} wrap={false}><Text style={[s.td, { flex: 3 }]}>{k.word}</Text><Text style={[s.td, { flex: 1, textAlign: 'right' }]}>{k.count}</Text><Text style={[s.td, { flex: 1, textAlign: 'right' }]}>{k.density}%</Text></View>
+                  ))}
+                  {d.keywords.length === 0 && <Text style={s.p}>Not enough text to list keywords.</Text>}
+                  <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 6 }}>Readability: {d.readability.flesch ?? '–'} ({d.readability.label}) · Avg. sentence {d.readability.avgSentenceWords || '–'} words · Text to HTML {d.textHtmlRatio}%</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.h2}>Links & images</Text>
+                  {kv([
+                    ['Internal links', String(d.links.internalCount)],
+                    ['External links', `${d.links.externalCount} (${d.links.nofollowCount} nofollow)`],
+                    ['Broken internal links', `${d.links.broken.length} of ${d.links.checked} tested`],
+                    ['Images', `${d.images.total} (${d.images.missingAltCount} without alt text)`],
+                    ['Schema types', d.schemaTypes.join(', ') || 'None'],
+                    ['Social preview', d.social.ogTitle && d.social.ogImage ? 'og:title and og:image set' : 'Incomplete'],
+                  ])}
+                </View>
+              </View>
+
+              <View style={[s.row, { gap: 16 }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.h2}>Technical</Text>
+                  {kv([
+                    ['HTTP status', String(d.technical.status)],
+                    ['HTTPS', yes(d.technical.https)],
+                    ['Server response', `${(d.technical.responseMs / 1000).toFixed(1)} s`],
+                    ['HTML size', `${d.technical.htmlKb} KB`],
+                    ['Compression', d.technical.compression || 'Off'],
+                    ['robots.txt', yes(d.technical.robotsTxt)],
+                    ['XML sitemap', d.technical.sitemap ? `Yes (${d.technical.sitemap.count} ${d.technical.sitemap.isIndex ? 'sitemaps' : 'URLs'})` : 'No'],
+                    ['Canonical', d.technical.canonical ? 'Set' : 'Not set'],
+                    ['Language / charset', `${d.technical.lang || '–'} / ${d.technical.charset || '–'}`],
+                  ])}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.h2}>Security headers</Text>
+                  {kv([
+                    ['HSTS', yes(d.security.hsts)],
+                    ['Content-Security-Policy', yes(d.security.csp)],
+                    ['X-Frame-Options', yes(d.security.xFrameOptions)],
+                    ['X-Content-Type-Options', yes(d.security.xContentType)],
+                    ['Referrer-Policy', yes(d.security.referrerPolicy)],
+                  ])}
+                  <Text style={s.h2}>Detected technologies</Text>
+                  <Text style={s.p}>{d.tech.join(' · ') || 'No common platform or tracking tag recognised.'}</Text>
+                </View>
+              </View>
+
+              {r.pagespeed.mobile && (
+                <View wrap={false}>
+                  <Text style={s.h2}>Speed (Google PageSpeed Insights)</Text>
+                  <View style={s.row}><Text style={[s.th, { flex: 2 }]}>Measure</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Mobile</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Desktop</Text><Text style={[s.th, { flex: 1, textAlign: 'right' }]}>Target</Text></View>
+                  {([
+                    ['Performance score', (p: any) => p?.performance ?? '–', '90+'],
+                    ['Largest Contentful Paint', (p: any) => (p?.lcpMs != null ? `${(p.lcpMs / 1000).toFixed(1)} s` : '–'), '2.5 s'],
+                    ['Total Blocking Time', (p: any) => (p?.tbtMs != null ? `${Math.round(p.tbtMs)} ms` : '–'), '200 ms'],
+                    ['Cumulative Layout Shift', (p: any) => (p?.cls != null ? p.cls.toFixed(2) : '–'), '0.1'],
+                  ] as [string, (p: any) => string | number, string][]).map(([l, f, t]) => (
+                    <View key={l} style={s.row}><Text style={[s.td, { flex: 2 }]}>{l}</Text><Text style={[s.td, { flex: 1, textAlign: 'right' }]}>{f(r.pagespeed.mobile)}</Text><Text style={[s.td, { flex: 1, textAlign: 'right' }]}>{f(r.pagespeed.desktop)}</Text><Text style={[s.td, { flex: 1, textAlign: 'right', color: C.muted }]}>{t}</Text></View>
+                  ))}
+                </View>
+              )}
+          </View>
+        );
+          })()}
+          <Text style={[s.h2, { marginTop: r.details ? 22 : 0, fontSize: 16 }]} minPresenceAhead={80}>Issues and how to fix them</Text>
           <Text style={[s.p, { color: C.muted, marginBottom: 8 }]}>{r.counts.fail} errors · {r.counts.warn} warnings · {r.counts.pass} checks passed. Sorted by impact.</Text>
           {issues.map((c) => (
             <View key={c.id} style={[s.card, { marginBottom: 6 }]} wrap={false}>

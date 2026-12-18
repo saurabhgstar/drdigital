@@ -19,7 +19,7 @@ export async function attachToClient(fd: FormData) {
 
 const Lead = z.object({ id: z.string().max(40), name: z.string().trim().min(1).max(80), email: z.string().trim().email().max(120), phone: z.string().trim().max(30).optional() });
 
-const backTo = (fd: FormData) => (fd.get('from') === 'ai' ? '/ai-website-checker/report' : '/seo-analyzer/report');
+const backTo = (_fd: FormData) => '/seo-analyzer/report';
 
 export async function submitLead(fd: FormData) {
   const base = backTo(fd);

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { q, one, newId } from '../../lib/db';
 import { hashPassword, requireUser } from '../../lib/auth';
 import { saveFile, deleteFile } from '../../lib/storage';
-import { METRICS, monthLabel } from '../../lib/portal';
+import { ATTACH_TYPES, METRICS, monthLabel } from '../../lib/portal';
 
 const team = () => requireUser(['admin', 'staff']);
 const back: (path: string, msg: string, kind?: 'ok' | 'err') => never = (path, msg, kind = 'ok') => redirect(`${path}${path.includes('?') ? '&' : '?'}${kind}=${encodeURIComponent(msg)}`);
@@ -103,6 +103,18 @@ export async function uploadReport(fd: FormData) {
     if (!rows.length) back(path, 'No rows found in the CSV. Columns needed: keyword, position, search_volume, url.', 'err');
   }
 
+  // Extra files: spreadsheets, documents, presentations and images
+  const extra = fd.getAll('files').filter((f): f is File => f instanceof File && f.size > 0);
+  if (extra.length > 10) back(path, 'Attach up to 10 files at a time.', 'err');
+  const attachments: { name: string; mime: string; size: number; buf: Buffer }[] = [];
+  for (const f of extra) {
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    const mime = ATTACH_TYPES[ext];
+    if (!mime) back(path, `"${f.name}" is not an allowed file type. Use PDF, Excel, CSV, Word, PowerPoint, images or ZIP.`, 'err');
+    if (f.size > 25 * 1024 * 1024) back(path, `"${f.name}" is larger than 25 MB.`, 'err');
+    attachments.push({ name: f.name.slice(-120), mime, size: f.size, buf: Buffer.from(await f.arrayBuffer()) });
+  }
+
   const highlights = String(fd.get('highlights') || '').trim().slice(0, 3000) || null;
   const title = String(fd.get('title') || '').trim().slice(0, 120) || `${monthLabel(month)} report`;
   const existing = await one<any>('SELECT id, pdf_path FROM monthly_reports WHERE client_id = $1 AND month = $2', [clientId, month]);
@@ -118,6 +130,10 @@ export async function uploadReport(fd: FormData) {
     id = newId('r_');
     await q('INSERT INTO monthly_reports (id, client_id, month, title, pdf_path, pdf_name, highlights, metrics, uploaded_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [id, clientId, month, title, pdfPath, pdfName, highlights, JSON.stringify(metrics), me.id]);
   }
+  for (const a of attachments) {
+    const p = await saveFile(clientId, a.name, a.buf);
+    await q('INSERT INTO report_files (id, report_id, path, name, mime, size) VALUES ($1,$2,$3,$4,$5,$6)', [newId('f_'), id, p, a.name, a.mime, a.size]);
+  }
   if (rows.length) {
     await q('DELETE FROM rankings WHERE report_id = $1', [id]);
     for (let i = 0; i < rows.length; i += 200) {
@@ -127,7 +143,8 @@ export async function uploadReport(fd: FormData) {
     }
   }
   revalidatePath('/dashboard');
-  back(path, `${monthLabel(month)} report ${existing ? 'updated' : 'published'}${rows.length ? ` with ${rows.length} keyword rankings` : ''}. The client can see it now.`);
+  const bits = [rows.length && `${rows.length} keyword rankings`, attachments.length && `${attachments.length} file${attachments.length > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+  back(path, `${monthLabel(month)} report ${existing ? 'updated' : 'published'}${bits ? ` with ${bits}` : ''}. The client can see it now.`);
 }
 
 export async function deleteReport(fd: FormData) {
@@ -136,6 +153,7 @@ export async function deleteReport(fd: FormData) {
   const r = await one<any>('SELECT client_id, pdf_path FROM monthly_reports WHERE id = $1', [id]);
   if (!r) back('/admin', 'Report not found.', 'err');
   if (r.pdf_path) await deleteFile(r.pdf_path);
+  for (const f of await q<any>('SELECT path FROM report_files WHERE report_id = $1', [id])) await deleteFile(f.path);
   await q('DELETE FROM monthly_reports WHERE id = $1', [id]);
   back(`/admin/clients/${r.client_id}`, 'Report deleted.');
 }
@@ -146,6 +164,16 @@ export async function deleteClient(fd: FormData) {
   const id = String(fd.get('id'));
   const reports = await q<any>('SELECT pdf_path FROM monthly_reports WHERE client_id = $1', [id]);
   for (const r of reports) if (r.pdf_path) await deleteFile(r.pdf_path);
+  for (const f of await q<any>('SELECT path FROM report_files WHERE report_id IN (SELECT id FROM monthly_reports WHERE client_id = $1)', [id])) await deleteFile(f.path);
   await q('DELETE FROM clients WHERE id = $1', [id]);
   back('/admin', 'Client deleted.');
+}
+
+export async function deleteReportFile(fd: FormData) {
+  await team();
+  const f = await one<any>('SELECT f.path, r.client_id FROM report_files f JOIN monthly_reports r ON r.id = f.report_id WHERE f.id = $1', [String(fd.get('id'))]);
+  if (!f) back('/admin', 'File not found.', 'err');
+  await deleteFile(f.path);
+  await q('DELETE FROM report_files WHERE id = $1', [String(fd.get('id'))]);
+  back(`/admin/clients/${f.client_id}`, 'File removed.');
 }

@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio';
 import { normalizeUrl, safeFetch } from '../ssrf';
 import { runPageSpeed } from './pagespeed';
 import { getBacklinkData, locationName } from './dataforseo';
+import { collectDetails } from './details';
 import { CATEGORY_LABELS, type AnalysisResult, type Category, type Check, type Metric, type Status } from './types';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -147,18 +148,26 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
   });
 
   // links
-  const links = $('a[href]').map((_, a) => $(a).attr('href') || '').get();
   const internal = new Set<string>();
-  let external = 0;
-  for (const h of links) {
-    if (/^(mailto:|tel:|javascript:|#)/i.test(h)) continue;
+  const internalList: { url: string; text: string }[] = [];
+  const externalList: { url: string; text: string; nofollow: boolean }[] = [];
+  const extSeen = new Set<string>();
+  $('a[href]').each((_, a) => {
+    const h = $(a).attr('href') || '';
+    if (/^(mailto:|tel:|javascript:|#)/i.test(h)) return;
+    const text = ($(a).text() || $(a).attr('aria-label') || $(a).find('img').attr('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     try {
       const u = new URL(h, page.url);
       u.hash = '';
-      if (u.hostname.replace(/^www\./, '') === host.replace(/^www\./, '')) internal.add(u.toString());
-      else external++;
+      if (u.hostname.replace(/^www\./, '') === host.replace(/^www\./, '')) {
+        if (!internal.has(u.toString())) { internal.add(u.toString()); internalList.push({ url: u.toString(), text }); }
+      } else if (!extSeen.has(u.toString())) {
+        extSeen.add(u.toString());
+        externalList.push({ url: u.toString(), text, nofollow: /nofollow|sponsored|ugc/i.test($(a).attr('rel') || '') });
+      }
     } catch { /* ignore */ }
-  }
+  });
+  const external = externalList.length;
   const sample = [...internal].filter((u) => u !== page.url).slice(0, 25);
   const broken: string[] = [];
   for (let i = 0; i < sample.length; i += 5) {
@@ -186,6 +195,51 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
       found: `${insecure} images, scripts or styles load over http://.`, why: 'Browsers may block them or show a "Not secure" warning.', fix: 'Load all resources over https://.',
     });
   }
+
+  const favicon = $('link[rel~="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').length > 0;
+  add({
+    id: 'favicon', category: 'technical', weight: 1, title: favicon ? 'Favicon is set' : 'No favicon found',
+    status: favicon ? 'pass' : 'warn', found: favicon ? 'A favicon (site icon) is linked in the page.' : 'No <link rel="icon"> found in the page.',
+    why: 'Google shows your favicon next to your result on mobile; a missing icon looks unprofessional.', fix: favicon ? 'No action needed.' : 'Add a square favicon (at least 48×48 px) and link it in the <head>.',
+  });
+
+  const charset = $('meta[charset]').length > 0 || /charset=/i.test($('meta[http-equiv="Content-Type" i]').attr('content') || '') || /charset=/i.test(page.headers.get('content-type') || '');
+  add({
+    id: 'charset', category: 'technical', weight: 1, title: charset ? 'Character encoding is declared' : 'Character encoding is not declared',
+    status: charset ? 'pass' : 'warn', found: charset ? 'The page declares its character set.' : 'No charset in a meta tag or the Content-Type header.',
+    why: 'Without it, some browsers can show broken characters.', fix: charset ? 'No action needed.' : 'Add <meta charset="utf-8"> as the first tag in <head>.',
+  });
+
+  const enc = (page.headers.get('content-encoding') || '').toLowerCase();
+  const compressed = /gzip|br|deflate|zstd/.test(enc);
+  add({
+    id: 'compression', category: 'performance', weight: 2, title: compressed ? `Text compression is on (${enc})` : 'Text compression is off',
+    status: compressed ? 'pass' : 'warn', found: compressed ? `The server sends the page compressed with ${enc}.` : 'The HTML was sent without gzip or Brotli compression.',
+    why: 'Compression makes pages download several times faster, especially on mobile data.', fix: compressed ? 'No action needed.' : 'Turn on gzip or Brotli compression on your server or CDN.',
+  });
+
+  if (isHttps) {
+    const hsts = !!page.headers.get('strict-transport-security');
+    const nosniff = (page.headers.get('x-content-type-options') || '').toLowerCase() === 'nosniff';
+    const frame = !!page.headers.get('x-frame-options') || /frame-ancestors/i.test(page.headers.get('content-security-policy') || '');
+    const missing = [!hsts && 'Strict-Transport-Security', !nosniff && 'X-Content-Type-Options', !frame && 'X-Frame-Options'].filter(Boolean) as string[];
+    add({
+      id: 'security-headers', category: 'technical', weight: 2,
+      title: missing.length ? `${plural(missing.length, 'security header')} missing` : 'Key security headers are set',
+      status: missing.length === 0 ? 'pass' : missing.length >= 3 ? 'warn' : 'warn',
+      found: missing.length ? `Missing: ${missing.join(', ')}.` : 'Strict-Transport-Security, X-Content-Type-Options and X-Frame-Options are present.',
+      why: 'These headers protect visitors from downgrade and click-jacking attacks and are a sign of a well-maintained site.',
+      fix: missing.length ? 'Ask your developer or host to add the missing headers.' : 'No action needed.',
+    });
+  }
+
+  const path = final.pathname;
+  const badUrl = path.length > 100 || /[A-Z]/.test(path) || /_/.test(path) || /\.(php|aspx?)\?/i.test(page.url);
+  if (path !== '/') add({
+    id: 'url', category: 'onpage', weight: 1, title: badUrl ? 'URL could be cleaner' : 'URL is short and clean',
+    status: badUrl ? 'warn' : 'pass', found: `Path: ${path.slice(0, 120)}`,
+    why: 'Short, lowercase URLs with hyphens are easier to read, share and rank.', fix: badUrl ? 'Use short lowercase words separated by hyphens.' : 'No action needed.',
+  });
 
   // ---------- 3. On-page ----------
   const title = $('title').first().text().trim();
@@ -223,6 +277,15 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     id: 'h2', category: 'onpage', weight: 1, title: h2 ? `${plural(h2, 'H2 subheading')} found` : 'No H2 subheadings',
     status: h2 ? 'pass' : 'warn', found: `${h2} <h2> headings.`, why: 'Subheadings make content easier to scan for people and search engines.',
     fix: h2 ? 'No action needed.' : 'Break the content into sections with H2 subheadings.',
+  });
+
+  const levels = $('h1, h2, h3, h4, h5, h6').map((_, e) => Number(((e as any).tagName || (e as any).name || 'h0').slice(1))).get().filter(Boolean);
+  let skip: string | null = null;
+  for (let i = 1; i < levels.length; i++) if (levels[i] - levels[i - 1] > 1) { skip = `H${levels[i - 1]} to H${levels[i]}`; break; }
+  if (levels.length > 1) add({
+    id: 'heading-order', category: 'onpage', weight: 1, title: skip ? 'Heading levels skip a step' : 'Heading structure is in order',
+    status: skip ? 'warn' : 'pass', found: skip ? `The page jumps from ${skip}.` : `${levels.length} headings in a logical order.`,
+    why: 'A clean heading outline helps Google and screen readers understand the page structure.', fix: skip ? 'Use heading levels in order (H2 under H1, H3 under H2).' : 'No action needed.',
   });
 
   const imgs = $('img');
@@ -326,6 +389,14 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     id: 'llms', category: 'content', weight: 1, title: llms ? 'llms.txt found' : 'No llms.txt file', status: 'info',
     found: llms ? `${origin}/llms.txt exists.` : 'No /llms.txt file.', why: 'An emerging, optional file that summarises your site for AI tools. Not a ranking factor today.',
     fix: llms ? 'No action needed.' : 'Optional: add an llms.txt summarising your key pages.',
+  });
+
+  const tracking = /googletagmanager\.com|gtag\(|google-analytics\.com|GTM-[A-Z0-9]{4,}/.test(html);
+  add({
+    id: 'analytics', category: 'content', weight: 1, title: tracking ? 'Google Analytics or Tag Manager found' : 'No Google Analytics tag seen in the page code',
+    status: tracking ? 'pass' : 'info',
+    found: tracking ? 'A Google Analytics / Tag Manager tag is in the page code.' : 'We could not see Google Analytics or Tag Manager in the HTML (it may still be loaded another way).',
+    why: 'Without analytics you cannot measure which pages and campaigns bring enquiries.', fix: tracking ? 'No action needed.' : 'Install Google Analytics 4, ideally through Google Tag Manager.',
   });
 
   // ---------- 5. Speed & mobile ----------
@@ -440,7 +511,15 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     (!mobile ? 'Speed was not scored because Google PageSpeed data was unavailable for this check. ' : '') +
     (counts.fail ? `Fixing the ${plural(counts.fail, 'error')} first is the fastest way to make your site easier for Google to crawl, understand and show.` : 'There are no critical errors; the warnings below are the next improvements.');
 
+  const details = collectDetails({
+    $, mainText: $text('body').text().replace(/\s+/g, ' ').trim(), html, pageUrl: page.url, host, status: page.status, redirects: page.redirects, ms: page.ms, bytes: page.bytes,
+    headers: page.headers, internal: internalList, external: externalList, broken, checkedLinks: sample.length, schemaTypes: types,
+    robotsFound: robotsOk, sitemapsListed: [...robotsTxt.matchAll(/^\s*sitemap:\s*(\S+)/gim)].length,
+    sitemap: sitemapFound ? { url: sitemapFound, count: sitemapCount, isIndex: sitemapIsIndex } : null,
+  });
+
   return {
+    details,
     version: 1, url: start.toString(), finalUrl: page.url, host, checkedAt: new Date().toISOString(),
     location: locationName(loc), keyword, score, categoryScores, counts, checks, metrics,
     pagespeed: { mobile, desktop, error: mobile ? undefined : psiError }, backlinks, quickWins, summary,

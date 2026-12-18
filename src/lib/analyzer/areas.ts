@@ -8,17 +8,17 @@ export type AreaId = 'seo' | 'speed' | 'mobile' | 'ai' | 'content' | 'trust';
 
 export const AREAS: { id: AreaId; name: string; note: string; checks: string[]; needsPageSpeed?: boolean; icon: string }[] = [
   { id: 'seo', name: 'SEO', note: 'Titles, meta, headings, indexing', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
-    checks: ['status', 'indexable', 'robots', 'sitemap', 'canonical', 'lang', 'redirect-chain', 'title', 'description', 'h1', 'h2', 'keyword'] },
+    checks: ['status', 'indexable', 'robots', 'sitemap', 'canonical', 'lang', 'redirect-chain', 'title', 'description', 'h1', 'h2', 'heading-order', 'keyword', 'url', 'charset'] },
   { id: 'speed', name: 'Speed', note: 'Load time and Core Web Vitals', icon: 'M13 2L4 14h7l-1 8 9-12h-7z', needsPageSpeed: true,
-    checks: ['response', 'html-size', 'lcp', 'tbt'] },
+    checks: ['response', 'html-size', 'compression', 'lcp', 'tbt'] },
   { id: 'mobile', name: 'Mobile', note: 'Mobile set-up, layout stability, mobile score', icon: 'M7 2h10v20H7zM11 18h2', needsPageSpeed: true,
     checks: ['viewport', 'cls', 'psi-mobile'] },
   { id: 'ai', name: 'AI search readiness', note: 'Schema, business identity, FAQs, llms.txt', icon: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
     checks: ['schema', 'entity', 'faq', 'llms'] },
   { id: 'content', name: 'Content', note: 'Depth, images, internal and broken links', icon: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
-    checks: ['words', 'alt', 'internal-links', 'broken-links'] },
+    checks: ['words', 'alt', 'internal-links', 'broken-links', 'analytics'] },
   { id: 'trust', name: 'Security & trust', note: 'HTTPS, contact details, sharing tags', icon: 'M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7zM9 12l2 2 4-4',
-    checks: ['https', 'http-redirect', 'mixed', 'contact', 'og'] },
+    checks: ['https', 'http-redirect', 'mixed', 'security-headers', 'favicon', 'contact', 'og'] },
 ];
 
 const VALUE: Record<Status, number | null> = { pass: 1, warn: 0.5, fail: 0, info: null };

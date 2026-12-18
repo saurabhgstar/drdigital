@@ -14,7 +14,14 @@ const nextConfig = {
       './public/logo.png',
     ],
   },
-  experimental: { serverActions: { bodySizeLimit: '30mb' } },
+  experimental: { serverActions: { bodySizeLimit: '100mb' } },
   poweredByHeader: false,
+  // The AI Website Checker was merged into the SEO Analyzer
+  async redirects() {
+    return [
+      { source: '/ai-website-checker', destination: '/seo-analyzer', permanent: true },
+      { source: '/ai-website-checker/report/:id', destination: '/seo-analyzer/report/:id', permanent: true },
+    ];
+  },
 };
 export default nextConfig;

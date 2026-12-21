@@ -377,6 +377,35 @@ function Faq({ d }: { d: any }) {
   );
 }
 
+/** Highlighted free analyzer box: the visitor types a website and lands on the analyzer, which starts at once. */
+export function AnalyzerPromo({ d }: { d: any }) {
+  return (
+    <section className={`sec tight ${bgc(d.bg)}`}>
+      <div className="container">
+        <div className="az-box">
+          <div className="az-text">
+            <span className="az-badge"><Icon name="sparkle" size={14} />{d.eyebrow || 'Free Website Analyzer'}</span>
+            <h2 className="h2">{d.heading || 'How healthy is your website?'}</h2>
+            <p>{d.text || 'Get your SEO, speed, mobile and AI search scores in about a minute, with a prioritized list of what to fix first. 100% free.'}</p>
+            <form action="/seo-analyzer" method="get" className="az-form">
+              <label className="sr-only" htmlFor={`az-${d.heading?.length || 0}`}>Your website address</label>
+              <Icon name="search" size={20} />
+              <input id={`az-${d.heading?.length || 0}`} name="url" placeholder="yourwebsite.com" inputMode="url" autoComplete="url" required />
+              <button className="btn btn-red" type="submit">{d.buttonText || 'Analyze my website →'}</button>
+            </form>
+            <div className="az-points"><span>✓ 100% free</span><span>✓ 39+ real checks</span><span>✓ Results in about a minute</span><span>✓ PDF report</span></div>
+          </div>
+          <div className="az-score" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="12" /><circle cx="60" cy="60" r="50" fill="none" stroke="url(#azg)" strokeWidth="12" strokeLinecap="round" strokeDasharray="250 314" transform="rotate(-90 60 60)" /><defs><linearGradient id="azg" x1="0" x2="1"><stop offset="0" stopColor="#ff6f74" /><stop offset="1" stopColor="#7ad7a0" /></linearGradient></defs></svg>
+            <b>Your score</b>
+            <div className="az-rows">{['SEO', 'Speed', 'Mobile', 'AI search'].map((x, i) => <span key={x}>{x}<i style={{ width: `${[78, 54, 86, 42][i]}%` }} /></span>)}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Cta({ d }: { d: any }) {
   const dark = d.style === 'dark';
   return (
@@ -385,7 +414,14 @@ function Cta({ d }: { d: any }) {
         <div className={`cta-box ${dark ? 'dark' : 'blue'}`}>
           <span className="cta-ring r1" aria-hidden="true" /><span className="cta-ring r2" aria-hidden="true" />
           <div style={{ maxWidth: 680 }}><h2 className="h2" style={{ marginTop: 0 }}>{d.heading}</h2>{has(d.text) && <p style={{ fontSize: 17, lineHeight: 1.6, color: dark ? '#b6bfdc' : '#dce3fa', margin: '14px 0 0' }}>{d.text}</p>}</div>
-          {has(d.buttonText) && <A href={d.buttonLink || '/contact'} className={`btn btn-lg ${dark ? 'btn-red' : 'btn-white'}`}>{d.buttonText}</A>}
+          <div className="cta-btns">
+            {has(d.buttonText) && <A href={d.buttonLink || '/contact'} className={`btn btn-lg ${dark ? 'btn-red' : 'btn-white'}`}>{d.buttonText}</A>}
+            {(() => {
+              const onAnalyzer = String(d.buttonLink || '').startsWith('/seo-analyzer');
+              const text = d.secondaryText === undefined ? (onAnalyzer ? '' : 'Free website audit') : d.secondaryText;
+              return has(text) ? <A href={d.secondaryLink || '/seo-analyzer'} className="btn btn-lg cta-ghost"><Icon name="sparkle" size={16} />{text}</A> : null;
+            })()}
+          </div>
         </div>
       </div>
     </section>
@@ -520,7 +556,7 @@ function Html({ d }: { d: any }) {
 
 const R: Record<string, (p: { d: any; ctx: Ctx }) => any> = {
   hero: Hero, logos: Logos, badges: Badges, featureSplit: FeatureSplit, servicesGrid: ServicesGrid, steps: Steps, cards: Cards, links: Links, cases: Cases,
-  stats: Stats, gallery: Gallery, split: Split, testimonials: Testimonials, faq: Faq, cta: Cta, contact: Contact, offices: Offices,
+  stats: Stats, gallery: Gallery, split: Split, testimonials: Testimonials, faq: Faq, cta: Cta, analyzerPromo: AnalyzerPromo, contact: Contact, offices: Offices,
   blogList: BlogList, richText: RichText, html: Html,
 };
 

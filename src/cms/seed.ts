@@ -30,6 +30,7 @@ export const SEED_SITE: SiteSettings = {
   ],
   topbarText: 'Certified Google & Meta Ads experts · 24/7 support',
   headerButton: { text: 'Get Free Proposal', url: '/contact' },
+  analyzerButton: { text: 'Free Website Audit', url: '/seo-analyzer' },
   footerAbout: 'Data-driven digital marketing for brands in the USA, India and worldwide. A Gstar Infotech company.',
   footerColumns: [
     { title: 'Services', links: [

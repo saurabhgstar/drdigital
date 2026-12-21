@@ -136,8 +136,13 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     type: 'cta', label: 'Call-to-action band', description: 'Coloured box with heading, text and button.',
-    fields: [T('heading', 'Heading'), TA('text', 'Text'), T('buttonText', 'Button text'), URL_('buttonLink', 'Button link'), { key: 'style', label: 'Colour', type: 'select', options: [{ value: 'blue', label: 'Blue' }, { value: 'dark', label: 'Dark navy' }] }],
+    fields: [T('heading', 'Heading'), TA('text', 'Text'), T('buttonText', 'Button text'), URL_('buttonLink', 'Button link'), T('secondaryText', 'Second button text (leave as is for the free analyzer, clear to hide)'), URL_('secondaryLink', 'Second button link'), { key: 'style', label: 'Colour', type: 'select', options: [{ value: 'blue', label: 'Blue' }, { value: 'dark', label: 'Dark navy' }] }],
     defaults: { style: 'blue', heading: 'Ready to grow your business?', buttonText: 'Get My Free Proposal →', buttonLink: '/contact' },
+  },
+  {
+    type: 'analyzerPromo', label: 'Free Website Analyzer box', description: 'Highlighted box where visitors type their website and start the free analysis.',
+    fields: [T('eyebrow', 'Small label'), T('heading', 'Heading'), TA('text', 'Text'), T('buttonText', 'Button text'), { key: 'bg', label: 'Background', type: 'select', options: [{ value: 'white', label: 'White' }, { value: 'light', label: 'Light grey' }] }],
+    defaults: { bg: 'white', eyebrow: 'Free Website Analyzer', heading: 'How healthy is your website?', text: 'Get your SEO, speed, mobile and AI search scores in about a minute, with a prioritized list of what to fix first. 100% free.', buttonText: 'Analyze my website →' },
   },
   {
     type: 'contact', label: 'Contact form + details', description: 'Proposal form (sends to Leads) with phone and email from Settings.',
@@ -193,6 +198,7 @@ export interface SiteSettings {
   footerBottomLinks?: { label: string; url: string }[];
   topbarText: string;
   headerButton: { text: string; url: string };
+  analyzerButton?: { text: string; url: string };
   footerAbout: string;
   footerColumns: { title: string; links: { label: string; url: string }[] }[];
   copyright: string;
@@ -232,6 +238,8 @@ export const SITE_FIELDS: Field[] = [
   { key: 'footerBottomLinks', label: 'Footer bottom links (legal pages)', type: 'list', itemLabel: 'link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }] },
   { key: 'headerButton.text', label: 'Header button text', type: 'text' },
   { key: 'headerButton.url', label: 'Header button link', type: 'url' },
+  { key: 'analyzerButton.text', label: 'Header analyzer button text (clear to hide)', type: 'text' },
+  { key: 'analyzerButton.url', label: 'Header analyzer button link', type: 'url' },
   { key: 'footerAbout', label: 'Footer about text', type: 'textarea' },
   { key: 'footerColumns', label: 'Footer link columns', type: 'list', itemLabel: 'column', fields: [{ key: 'title', label: 'Column title', type: 'text' }, { key: 'links', label: 'Links', type: 'list', itemLabel: 'link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }] }] },
   { key: 'socials', label: 'Social profiles', type: 'list', itemLabel: 'profile', fields: [{ key: 'name', label: 'Name (Facebook, Instagram, LinkedIn, YouTube, X…)', type: 'text' }, { key: 'url', label: 'Profile link', type: 'url' }] },

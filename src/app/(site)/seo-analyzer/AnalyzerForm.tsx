@@ -23,8 +23,18 @@ export default function AnalyzerForm({ locations, simple = false, reportPath = '
     return () => clearInterval(t);
   }, [busy, steps.length]);
 
-  async function submit(e: React.FormEvent) {
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search).get('url');
+    if (u && u.trim()) { setUrl(u.trim().slice(0, 300)); run(u.trim().slice(0, 300)); window.history.replaceState(null, '', window.location.pathname); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function submit(e: React.FormEvent) {
     e.preventDefault();
+    run(url);
+  }
+
+  async function run(url: string) {
     setError('');
     if (!url.trim()) return setError('Please enter a website address, for example yourwebsite.com');
     setBusy(true);

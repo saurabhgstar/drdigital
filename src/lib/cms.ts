@@ -22,7 +22,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); return migrateDesign(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); return migrateAnalyzer(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -34,6 +34,7 @@ async function seed() {
   await q("INSERT INTO settings (key, value) VALUES ('mig_merge_tools', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
   await migratePlan();
   await migrateDesign();
+  await migrateAnalyzer();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -91,6 +92,29 @@ async function migrateDesign() {
     if (changed) await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), r.id]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_design_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+const NO_PROMO = new Set(['contact', 'request-proposal', 'marketplace/contact', 'academy/contact', 'privacy-policy', 'terms', 'cookie-policy', 'disclaimer', 'careers', 'team']);
+/** Adds the Free Website Analyzer box to the home page and content pages, once. Pages that already have one are left alone. */
+async function migrateAnalyzer() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_analyzer_v1'])) return;
+  for (const r of await q<any>('SELECT id, slug, sections FROM pages')) {
+    if (NO_PROMO.has(r.slug)) continue;
+    const secs: any[] = j(r.sections) || [];
+    if (!secs.length || secs.some((x) => x.type === 'analyzerPromo' || x.type === 'contact')) continue;
+    const home = r.slug === '';
+    let at = home ? secs.findIndex((x) => x.type === 'badges') + 1 : secs.findIndex((x) => x.type === 'faq');
+    if (at <= 0) { const c = secs.map((x) => x.type).lastIndexOf('cta'); at = c >= 0 ? c : secs.length; }
+    secs.splice(at, 0, { id: newId('s_'), type: 'analyzerPromo', data: { bg: home ? 'white' : 'white', eyebrow: 'Free Website Analyzer', heading: home ? 'How healthy is your website? Find out in 60 seconds' : 'How healthy is your website?', text: 'Get your SEO, speed, mobile and AI search scores in about a minute, with a prioritized list of what to fix first. 100% free.', buttonText: 'Analyze my website →' } });
+    await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), r.id]);
+  }
+  const row = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (row) {
+    const site = j(row.value);
+    if (site.analyzerButton === undefined) site.analyzerButton = { text: 'Free Website Audit', url: '/seo-analyzer' };
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_analyzer_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

@@ -13,7 +13,7 @@ const SectionZ = z.object({ id: z.string().max(40), type: z.string().max(40), da
 
 const PageZ = z.object({
   id: z.string().max(40), title: z.string().trim().min(1).max(150), slug: z.string().max(150), kind: z.enum(['page', 'service']), published: z.boolean(), sort: z.number().int().min(0).max(9999).default(0),
-  seo: Seo, card: z.object({ title: z.string().max(120).optional(), text: z.string().max(300).optional(), tags: z.array(z.string().max(40)).max(8).optional(), icon: z.string().max(30).optional() }).partial(),
+  seo: Seo, card: z.object({ title: z.string().max(120).optional(), text: z.string().max(300).optional(), tags: z.array(z.string().max(40)).max(8).optional(), icon: z.string().max(30).optional(), featured: z.boolean().optional() }).partial(),
   sections: z.array(SectionZ).max(60),
 });
 const PostZ = z.object({

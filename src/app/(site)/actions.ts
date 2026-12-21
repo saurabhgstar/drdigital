@@ -26,7 +26,9 @@ export async function submitContact(fd: FormData) {
   if (!rateLimit(`contact:${ip}`, 8, 60 * 60 * 1000)) redirect(`${back}?sent=1`);
   const d = parsed.data;
   const services = fd.getAll('services').map(String).slice(0, 10).join(', ');
+  const type = String(fd.get('formType') || 'agency');
+  const source = ({ agency: 'contact', proposal: 'proposal', marketplace: 'marketplace', academy: 'academy' } as Record<string, string>)[type] || 'contact';
   const message = [d.company && `Company: ${d.company}`, d.budget && `Budget: ${d.budget}`, d.message].filter(Boolean).join('\n');
-  await q('INSERT INTO leads (id, name, email, phone, website, source, message, service) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [newId('l_'), d.name, d.email, d.phone || null, d.website || null, 'contact', message || null, services || null]);
+  await q('INSERT INTO leads (id, name, email, phone, website, source, message, service) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [newId('l_'), d.name, d.email, d.phone || null, d.website || null, source, message || null, services || null]);
   redirect(`${back}?sent=1`);
 }

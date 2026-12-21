@@ -2,12 +2,13 @@ import 'server-only';
 import { cache } from 'react';
 import { q, one, newId } from './db';
 import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '../cms/seed';
+import { buildPlanPages, PLAN_NAV, PLAN_FOOTER, PLAN_FOOTER_BOTTOM, RENAMES, FEATURED } from '../cms/expansion/build';
 import { SEED_POSTS } from '../cms/seedPosts';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
 export interface PageRow {
   id: string; slug: string; kind: 'page' | 'service'; title: string; sections: Section[]; seo: SeoFields;
-  card: { title?: string; text?: string; tags?: string[]; icon?: string }; published: boolean; sort: number; updated_at: string;
+  card: { title?: string; text?: string; tags?: string[]; icon?: string; featured?: boolean }; published: boolean; sort: number; updated_at: string;
 }
 export interface PostRow {
   id: string; slug: string; title: string; excerpt: string | null; category: string | null; cover: string | null; body: string;
@@ -20,7 +21,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) return migrate();
+  if (done) { await migrate(); return migratePlan(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -30,6 +31,43 @@ async function seed() {
   }
   await q("INSERT INTO settings (key, value) VALUES ('seeded', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
   await q("INSERT INTO settings (key, value) VALUES ('mig_merge_tools', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+  await migratePlan();
+}
+
+/** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
+async function migratePlan() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_plan_v1'])) return;
+  for (const [from, to, title] of RENAMES) {
+    const old = await one<any>('SELECT id, card FROM pages WHERE slug = $1', [from]);
+    if (!old || (await one('SELECT id FROM pages WHERE slug = $1', [to]))) continue;
+    const card = { ...j(old.card), title };
+    await q('UPDATE pages SET slug = $1, title = $2, card = $3, updated_at = now() WHERE id = $4', [to, title, JSON.stringify(card), old.id]);
+    await q('INSERT INTO redirects (id, from_path, to_path, code) VALUES ($1,$2,$3,301) ON CONFLICT (from_path) DO NOTHING', [newId('rd_'), '/' + from, '/' + to]);
+  }
+  for (const p of buildPlanPages()) {
+    const existing = await one<any>('SELECT id FROM pages WHERE slug = $1', [p.slug]);
+    if (existing && p.slug === 'services') {
+      await q('UPDATE pages SET sections = $1, seo = $2, updated_at = now() WHERE id = $3', [JSON.stringify(p.sections), JSON.stringify(p.seo), existing.id]);
+      continue;
+    }
+    if (existing) continue;
+    await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.published, p.sort]);
+  }
+  for (const r of await q<any>("SELECT id, slug, card FROM pages WHERE kind = 'service' AND slug LIKE 'services/%'")) {
+    const featured = FEATURED.includes(r.slug.slice('services/'.length));
+    await q('UPDATE pages SET card = $1 WHERE id = $2', [JSON.stringify({ ...j(r.card), featured }), r.id]);
+  }
+  const row = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (row) {
+    const site = j(row.value);
+    site.nav = PLAN_NAV;
+    site.footerColumns = PLAN_FOOTER;
+    site.footerBottomLinks = PLAN_FOOTER_BOTTOM;
+    site.headerButton = { text: 'Get a Free Proposal', url: '/contact' };
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_plan_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */
@@ -82,6 +120,17 @@ export async function listPages() {
   await ensureSeed();
   return (await q<any>('SELECT * FROM pages ORDER BY kind, sort, title')).map(mapPage);
 }
+/** Paths of draft pages: menus and footers hide links to them until they are published. */
+export const getDraftPaths = cache(async () => {
+  await ensureSeed();
+  return new Set((await q<any>('SELECT slug FROM pages WHERE published = false')).map((r) => '/' + r.slug));
+});
+const norm = (u: string) => (u.split(/[?#]/)[0].replace(/\/+$/, '') || '/');
+export async function visibleLink(url: string) {
+  if (!url.startsWith('/')) return true;
+  return !(await getDraftPaths()).has(norm(url));
+}
+
 export const listServices = cache(async () => {
   await ensureSeed();
   return (await q<any>("SELECT * FROM pages WHERE kind = 'service' AND published = true ORDER BY sort, title")).map(mapPage);

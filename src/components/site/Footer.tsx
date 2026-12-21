@@ -1,15 +1,18 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { getSettings } from '../../lib/cms';
+import { getSettings, getDraftPaths } from '../../lib/cms';
 
 const SOCIAL_LABEL: Record<string, string> = { facebook: 'f', instagram: 'IG', youtube: 'YT', pinterest: 'P', linkedin: 'in', x: 'X', twitter: 'X', whatsapp: 'WA' };
 
 export default async function Footer() {
   const { site } = await getSettings();
+  const drafts = await getDraftPaths();
+  const live = (u: string) => !u.startsWith('/') || !drafts.has(u.split(/[?#]/)[0].replace(/\/+$/, '') || '/');
+  const bottom = site.footerBottomLinks?.length ? site.footerBottomLinks : [{ label: 'Privacy Policy', url: '/privacy-policy' }, { label: 'Sitemap', url: '/sitemap.xml' }];
   return (
     <footer className="site">
       <div className="container" style={{ padding: '72px 24px 28px' }}>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 40 }}>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 36 }}>
           <div>
             <span style={{ display: 'inline-flex', background: '#fff', borderRadius: 14, padding: '10px 16px' }}><img src={site.logoFooter || site.logo || '/logo.png'} alt={site.siteName} style={{ height: 40, width: 'auto' }} /></span>
             <p style={{ lineHeight: 1.7, marginTop: 18 }}>{site.footerAbout}</p>
@@ -21,7 +24,7 @@ export default async function Footer() {
             <div key={col.title}>
               <div style={{ color: '#fff', font: '700 16px var(--head)' }}>{col.title}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
-                {col.links.map((l) => <Link key={l.url + l.label} href={l.url}>{l.label}</Link>)}
+                {col.links.filter((l) => live(l.url)).map((l) => <Link key={l.url + l.label} href={l.url}>{l.label}</Link>)}
               </div>
             </div>
           ))}
@@ -34,7 +37,7 @@ export default async function Footer() {
         </div>
         <div style={{ borderTop: '1px solid #1f2a5c', marginTop: 52, paddingTop: 22, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
           <span>{site.copyright.replace('{year}', String(new Date().getFullYear()))}</span>
-          <span style={{ display: 'flex', gap: 20 }}><Link href="/privacy-policy">Privacy Policy</Link><a href="/sitemap.xml">Sitemap</a></span>
+          <span style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>{bottom.filter((l) => live(l.url)).map((l) => <a key={l.url} href={l.url}>{l.label}</a>)}</span>
         </div>
       </div>
     </footer>

@@ -2,11 +2,11 @@
 import Link from 'next/link';
 import Icon from '../../cms/Icon';
 import type { Section } from '../../cms/schema';
-import { getSettings, listPosts, listServices } from '../../lib/cms';
+import { getSettings, listPosts, listServices, getDraftPaths } from '../../lib/cms';
 import { renderMarkdown, readingTime } from '../../lib/markdown';
 import { submitContact } from '../../app/(site)/actions';
 
-type Ctx = { slug: string; title: string; sent?: boolean; error?: string };
+type Ctx = { slug: string; title: string; sent?: boolean; error?: string; crumbs?: { label: string; url: string }[] };
 const bgc = (bg?: string) => `bg-${bg || 'white'}`;
 const has = (v: any) => v !== undefined && v !== null && String(v).trim() !== '';
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
@@ -34,7 +34,7 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
     <section className={`sec ${bgc(d.bg)}`} style={{ paddingTop: 72 }}>
       <div className="container split">
         <div style={{ flex: '1 1 520px', textAlign: side ? undefined : 'center', maxWidth: side ? undefined : 860, margin: side ? undefined : '0 auto' }}>
-          {d.breadcrumb && <div className="small muted" style={{ marginBottom: 22 }}><Link href="/" className="muted">Home</Link> / <Link href="/services" className="muted">Services</Link> / <b style={{ color: 'var(--ink)' }}>{ctx.title}</b></div>}
+          {d.breadcrumb && <nav aria-label="Breadcrumb" className="small muted" style={{ marginBottom: 22 }}><Link href="/" className="muted">Home</Link>{(ctx.crumbs || []).map((c) => <span key={c.url}> / <Link href={c.url} className="muted">{c.label}</Link></span>)} / <b style={{ color: 'var(--ink)' }} aria-current="page">{ctx.title}</b></nav>}
           {has(d.eyebrow) && (d.breadcrumb ? <div className="eyebrow">{d.eyebrow}</div> : <span className="pill" style={{ background: '#fff', color: 'var(--blue)', border: '1px solid #e1e5f0', padding: '8px 16px', fontSize: 13 }}>{d.eyebrow}</span>)}
           <h1 className="h1">{d.heading}{has(d.highlight) && <> <span style={{ color: 'var(--blue)' }}>{d.highlight}</span></>}</h1>
           {has(d.text) && <p className="lead" style={{ fontSize: 19, maxWidth: 600, marginInline: side ? undefined : 'auto' }}>{d.text}</p>}
@@ -124,7 +124,9 @@ function FeatureSplit({ d }: { d: any }) {
 }
 
 async function ServicesGrid({ d }: { d: any }) {
-  const services = await listServices();
+  const all = await listServices();
+  const featured = all.filter((s) => s.card.featured);
+  const services = d.show === 'all' || featured.length === 0 ? all : featured;
   const large = d.style === 'large';
   return (
     <section className={`sec ${bgc(d.bg)}`}>
@@ -157,6 +159,32 @@ function Steps({ d }: { d: any }) {
         <Head d={d} dark={d.bg === 'dark'} />
         <div className="cards">
           {list(d.items).map((s, i) => <div key={i} className="scard"><div className="num">{String(i + 1).padStart(2, '0')}</div><h3 style={{ fontSize: 22 }}>{s.title}</h3><p>{s.text}</p></div>)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+async function Links({ d }: { d: any }) {
+  const drafts = await getDraftPaths();
+  const items = list(d.items).filter((c) => has(c.title) && (!String(c.url || '').startsWith('/') || !drafts.has(String(c.url).replace(/\/+$/, '') || '/')));
+  if (!items.length) return null;
+  const cols = d.columns === '2' ? 'c2' : d.columns === '4' ? '' : 'c3';
+  return (
+    <section className={`sec ${bgc(d.bg)}`}>
+      <div className="container">
+        {(has(d.heading) || has(d.text)) && (
+          <div className="sec-head"><div style={{ maxWidth: 680 }}>{has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}{has(d.heading) && <h2 className="h2">{d.heading}</h2>}</div>{has(d.text) && <p className="lead" style={{ margin: 0 }}>{d.text}</p>}</div>
+        )}
+        <div className={`cards ${cols}`}>
+          {items.map((c, i) => (
+            <Link key={i} href={c.url || '#'} className={`scard card-link ${d.bg === 'white' ? 'soft' : ''}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              {has(c.icon) && <span className="icon-box" style={{ width: 44, height: 44 }}><Icon name={c.icon} size={22} /></span>}
+              <h3 style={{ fontSize: 19 }}>{c.title}</h3>
+              {has(c.text) && <p style={{ margin: 0 }}>{c.text}</p>}
+              <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--blue)', marginTop: 'auto' }}>Learn more →</span>
+            </Link>
+          ))}
         </div>
       </div>
     </section>
@@ -346,6 +374,7 @@ async function Contact({ d, ctx }: { d: any; ctx: Ctx }) {
           ) : (
             <form action={submitContact} className="scard" style={{ padding: 36, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, boxShadow: '0 24px 50px rgba(18,27,69,.08)' }}>
               <input type="hidden" name="page" value={ctx.slug} />
+              <input type="hidden" name="formType" value={d.formType || 'agency'} />
               <input type="text" name="company_website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
               <b style={{ gridColumn: '1 / -1', font: '800 24px var(--head)' }}>{d.formTitle}</b>
               {ctx.error && <p className="error-box" style={{ gridColumn: '1 / -1', margin: 0 }}>{ctx.error}</p>}
@@ -451,7 +480,7 @@ function Html({ d }: { d: any }) {
 }
 
 const R: Record<string, (p: { d: any; ctx: Ctx }) => any> = {
-  hero: Hero, logos: Logos, badges: Badges, featureSplit: FeatureSplit, servicesGrid: ServicesGrid, steps: Steps, cards: Cards, cases: Cases,
+  hero: Hero, logos: Logos, badges: Badges, featureSplit: FeatureSplit, servicesGrid: ServicesGrid, steps: Steps, cards: Cards, links: Links, cases: Cases,
   stats: Stats, gallery: Gallery, split: Split, testimonials: Testimonials, faq: Faq, cta: Cta, contact: Contact, offices: Offices,
   blogList: BlogList, richText: RichText, html: Html,
 };

@@ -1,10 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { getSettings } from '../../lib/cms';
+import { getSettings, getDraftPaths } from '../../lib/cms';
 import MobileMenu from './MobileMenu';
+import MegaItem from './MegaItem';
 
 export default async function Header() {
   const { site } = await getSettings();
+  const drafts = await getDraftPaths();
+  const live = (u: string) => !u.startsWith('/') || !drafts.has(u.split(/[?#]/)[0].replace(/\/+$/, '') || '/');
   const tel = (n: string) => 'tel:' + n.replace(/[^+\d]/g, '');
   return (
     <>
@@ -21,9 +24,11 @@ export default async function Header() {
         <div className="container">
           <Link href="/" aria-label={`${site.siteName} home`}><img src={site.logo || '/logo.png'} alt={site.siteName} style={{ height: 48, width: 'auto', display: 'block' }} /></Link>
           <MobileMenu>
-            {site.nav.map((n) => (
-              <Link key={n.url + n.label} href={n.url} style={n.highlight ? { color: 'var(--blue)', fontWeight: 700 } : undefined}>{n.label}</Link>
-            ))}
+            {site.nav.filter((n) => live(n.url)).map((n) => {
+              const cols = (n.columns || []).map((c) => ({ ...c, links: (c.links || []).filter((l) => live(l.url)) })).filter((c) => c.links.length);
+              if (!cols.length) return <Link key={n.url + n.label} href={n.url} className="nav-link" style={n.highlight ? { color: 'var(--blue)', fontWeight: 700 } : undefined}>{n.label}</Link>;
+              return <MegaItem key={n.url + n.label} label={n.label} url={n.url} columns={cols} />;
+            })}
             {site.headerButton?.text && <Link className="btn btn-red mobile-only" style={{ borderRadius: 999, marginTop: 8, color: '#fff' }} href={site.headerButton.url}>{site.headerButton.text}</Link>}
           </MobileMenu>
           {site.headerButton?.text && <Link className="btn btn-red" style={{ borderRadius: 999 }} href={site.headerButton.url}>{site.headerButton.text}</Link>}

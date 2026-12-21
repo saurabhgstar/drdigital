@@ -81,7 +81,8 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     type: 'servicesGrid', label: 'Services grid (automatic)', description: 'Shows all published service pages as cards.',
-    fields: [...head, { key: 'style', label: 'Card style', type: 'select', options: [{ value: 'compact', label: 'Compact (home page)' }, { value: 'large', label: 'Large (services page)' }] }, BG],
+    fields: [...head, { key: 'style', label: 'Card style', type: 'select', options: [{ value: 'compact', label: 'Compact (home page)' }, { value: 'large', label: 'Large (services page)' }] },
+      { key: 'show', label: 'Which services', type: 'select', options: [{ value: 'featured', label: 'Featured services only' }, { value: 'all', label: 'All service pages' }] }, BG],
     defaults: { bg: 'white', style: 'compact', eyebrow: 'What we do', heading: 'Full-funnel digital marketing, under one roof' },
   },
   {
@@ -123,6 +124,12 @@ export const SECTIONS: SectionDef[] = [
     defaults: { bg: 'light', items: [] },
   },
   {
+    type: 'links', label: 'Link cards (hub pages)', description: 'Clickable cards that link to other pages: service lists, locations, courses, related pages.',
+    fields: [...head, { key: 'columns', label: 'Columns', type: 'select', options: [{ value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' }] },
+      { key: 'items', label: 'Cards', type: 'list', itemLabel: 'card', fields: [{ key: 'icon', label: 'Icon', type: 'select', options: [{ value: '', label: 'None' }, ...iconOptions] }, T('title', 'Title'), TA('text', 'Short text'), URL_('url', 'Link')] }, BG],
+    defaults: { bg: 'white', heading: 'Explore', columns: '3', items: [{ icon: 'check', title: 'Page title', text: 'Short description', url: '/' }] },
+  },
+  {
     type: 'faq', label: 'FAQs', description: 'Questions and answers (also adds FAQ schema for Google).',
     fields: [T('heading', 'Heading'), { key: 'items', label: 'Questions', type: 'list', itemLabel: 'question', fields: [T('q', 'Question'), TA('a', 'Answer')] }, BG],
     defaults: { bg: 'white', heading: 'Frequently asked questions', items: [] },
@@ -135,7 +142,8 @@ export const SECTIONS: SectionDef[] = [
   {
     type: 'contact', label: 'Contact form + details', description: 'Proposal form (sends to Leads) with phone and email from Settings.',
     fields: [...head, T('formTitle', 'Form title'), T('buttonText', 'Button text'), T('note', 'Note under button'),
-      { key: 'services', label: 'Service checkboxes', type: 'list', itemLabel: 'service', fields: [T('name', 'Service')] }],
+      { key: 'services', label: 'Service checkboxes', type: 'list', itemLabel: 'service', fields: [T('name', 'Service')] },
+      { key: 'formType', label: 'Enquiry type (shown in Leads)', type: 'select', options: [{ value: 'agency', label: 'Agency enquiry' }, { value: 'proposal', label: 'Proposal request' }, { value: 'marketplace', label: 'Marketplace enquiry' }, { value: 'academy', label: 'Academy / student enquiry' }] }],
     defaults: { formTitle: 'Request your free proposal', buttonText: 'Send My Free Proposal', note: 'Free analysis report within 24 hours. Your details are never shared.', services: [] },
   },
   {
@@ -181,7 +189,8 @@ export interface SiteSettings {
   emails: { label: string; email: string }[];
   offices: { label: string; city: string; address: string; phone: string; mapImage?: string }[];
   socials: { name: string; url: string }[];
-  nav: { label: string; url: string; highlight?: boolean }[];
+  nav: { label: string; url: string; highlight?: boolean; columns?: { title: string; links: { label: string; url: string }[] }[] }[];
+  footerBottomLinks?: { label: string; url: string }[];
   topbarText: string;
   headerButton: { text: string; url: string };
   footerAbout: string;
@@ -218,7 +227,9 @@ export const SITE_FIELDS: Field[] = [
   { key: 'phones', label: 'Phone numbers', type: 'list', itemLabel: 'phone', fields: [{ key: 'label', label: 'Label (e.g. USA)', type: 'text' }, { key: 'number', label: 'Number', type: 'text' }] },
   { key: 'emails', label: 'Email addresses', type: 'list', itemLabel: 'email', fields: [{ key: 'label', label: 'Label', type: 'text' }, { key: 'email', label: 'Email', type: 'text' }] },
   { key: 'offices', label: 'Offices', type: 'list', itemLabel: 'office', fields: [{ key: 'label', label: 'Country / label', type: 'text' }, { key: 'city', label: 'City', type: 'text' }, { key: 'address', label: 'Full address', type: 'textarea' }, { key: 'phone', label: 'Phone', type: 'text' }, { key: 'mapImage', label: 'Map image (optional)', type: 'image' }] },
-  { key: 'nav', label: 'Header menu', type: 'list', itemLabel: 'menu link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }, { key: 'highlight', label: 'Highlight in blue', type: 'toggle' }] },
+  { key: 'nav', label: 'Header menu', type: 'list', itemLabel: 'menu item', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }, { key: 'highlight', label: 'Highlight in blue', type: 'toggle' },
+    { key: 'columns', label: 'Dropdown columns (leave empty for a plain link)', type: 'list', itemLabel: 'column', fields: [{ key: 'title', label: 'Column title', type: 'text' }, { key: 'links', label: 'Links', type: 'list', itemLabel: 'link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }] }] }] },
+  { key: 'footerBottomLinks', label: 'Footer bottom links (legal pages)', type: 'list', itemLabel: 'link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }] },
   { key: 'headerButton.text', label: 'Header button text', type: 'text' },
   { key: 'headerButton.url', label: 'Header button link', type: 'url' },
   { key: 'footerAbout', label: 'Footer about text', type: 'textarea' },

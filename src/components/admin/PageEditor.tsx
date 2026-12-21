@@ -8,7 +8,7 @@ import { useSave } from './useSave';
 
 interface PageData {
   id: string; title: string; slug: string; kind: 'page' | 'service'; published: boolean; sort: number;
-  seo: SeoFields; card: { title?: string; text?: string; tags?: string[]; icon?: string }; sections: Section[];
+  seo: SeoFields; card: { title?: string; text?: string; tags?: string[]; icon?: string; featured?: boolean }; sections: Section[];
 }
 
 const newSectionId = () => 's' + Math.random().toString(36).slice(2, 10);
@@ -124,6 +124,7 @@ export default function PageEditor({ initial, isAdmin, siteUrl, titleTemplate, d
               <label className="field">Card text<textarea className="input" rows={2} value={p.card.text || ''} onChange={(e) => update({ card: { ...p.card, text: e.target.value } })} /></label>
               <label className="field">Tags (comma separated)<input className="input" value={(p.card.tags || []).join(', ')} onChange={(e) => update({ card: { ...p.card, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8) } })} /></label>
               <label className="field">Icon<select className="input" value={p.card.icon || ''} onChange={(e) => update({ card: { ...p.card, icon: e.target.value } })}>{ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</select></label>
+              <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={!!p.card.featured} onChange={(e) => update({ card: { ...p.card, featured: e.target.checked } })} style={{ width: 20, height: 20 }} /> Featured (shown in the home page services grid)</label>
               <label className="field">Order (lower shows first)<input className="input" type="number" min={0} value={p.sort} onChange={(e) => update({ sort: Math.max(0, Number(e.target.value) || 0) })} /></label>
             </fieldset>
           )}

@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { q, one, newId } from './db';
 import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '../cms/seed';
 import { buildPlanPages, PLAN_NAV, PLAN_FOOTER, PLAN_FOOTER_BOTTOM, RENAMES, FEATURED } from '../cms/expansion/build';
+import { themeFor, illustration, whySection } from '../cms/expansion/visuals';
 import { SEED_POSTS } from '../cms/seedPosts';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
@@ -21,7 +22,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); return migratePlan(); }
+  if (done) { await migrate(); await migratePlan(); return migrateDesign(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -32,6 +33,7 @@ async function seed() {
   await q("INSERT INTO settings (key, value) VALUES ('seeded', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
   await q("INSERT INTO settings (key, value) VALUES ('mig_merge_tools', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
   await migratePlan();
+  await migrateDesign();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -68,6 +70,27 @@ async function migratePlan() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_plan_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Adds the page illustrations and a "Why us" block. Only fills empty hero images and never replaces admin edits. */
+async function migrateDesign() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_design_v1'])) return;
+  for (const r of await q<any>('SELECT id, slug, kind, sections FROM pages')) {
+    const theme = themeFor(r.slug);
+    if (!theme) continue;
+    const secs: any[] = j(r.sections) || [];
+    let changed = false;
+    const hero = secs.find((x) => x.type === 'hero');
+    if (hero && !String(hero.data?.image || '').trim() && !String(hero.data?.cardValue || '').trim()) { hero.data = { ...hero.data, image: illustration(theme) }; changed = true; }
+    const isOffer = r.kind === 'service' || (r.slug.startsWith('marketplace/') && r.slug !== 'marketplace/contact');
+    if (isOffer && !secs.some((x) => x.type === 'split')) {
+      const at = secs.findIndex((x) => x.type === 'steps');
+      secs.splice(at >= 0 ? at + 1 : Math.max(secs.length - 1, 0), 0, { id: newId('s_'), type: 'split', data: whySection(theme) });
+      changed = true;
+    }
+    if (changed) await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), r.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_design_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

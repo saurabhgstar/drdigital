@@ -16,6 +16,20 @@ function A({ href, className, style, children }: { href: string; className?: str
   return isExt(href) ? <a href={href} className={className} style={style}>{children}</a> : <Link href={href || '#'} className={className} style={style}>{children}</Link>;
 }
 
+const KW: [RegExp, string][] = [
+  [/keyword|search|seo|rank|serp/i, 'search'], [/ai |ai-|assistant|chatgpt|generative|answer/i, 'sparkle'], [/link|backlink|citation|mention/i, 'link'],
+  [/report|analytic|dashboard|ga4|tracking|measure|insight/i, 'chart'], [/content|copy|blog|writ|article|caption/i, 'pen'], [/ads?\b|ppc|bid|budget|campaign|spend|shopping/i, 'dollar'],
+  [/speed|fast|vitals|performance/i, 'bolt'], [/mobile|app/i, 'mobile'], [/social|audience|communit|influenc|follow/i, 'users'], [/email|newsletter|sms/i, 'mail'],
+  [/whatsapp|chat|message|respon/i, 'chat'], [/review|rating|reputation/i, 'star'], [/local|map|location|google business|gbp/i, 'map'], [/store|product|cart|catalog|listing|feed|order/i, 'cart'],
+  [/design|website|page|landing|ux|layout/i, 'monitor'], [/audit|review your|check|health|technical|crawl/i, 'eye'], [/grow|scale|conversion|cro|lead/i, 'trend'],
+  [/secur|trust|brand|protect|schema/i, 'shield'], [/call|phone/i, 'phone'], [/time|schedul|calendar|month/i, 'clock'],
+];
+const autoIcon = (icon: string, title: string, i: number) => {
+  if (has(icon) && icon !== 'check') return icon;
+  for (const [re, name] of KW) if (re.test(title || '')) return name;
+  return ['sparkle', 'trend', 'shield', 'chart', 'bolt', 'star'][i % 6];
+};
+
 function Head({ d, center, dark }: { d: any; center?: boolean; dark?: boolean }) {
   if (!has(d.eyebrow) && !has(d.heading) && !has(d.text)) return null;
   return (
@@ -30,18 +44,32 @@ function Head({ d, center, dark }: { d: any; center?: boolean; dark?: boolean })
 async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
   const stats = list(d.cardStats), badges = list(d.badges), bullets = list(d.bullets);
   const side = has(d.image) || bullets.length || has(d.cardValue);
+  const bulletCard = (floating: boolean) => (
+    <div className={floating ? 'hero-float' : 'hero-list'}>
+      <b style={{ font: '700 18px var(--head)' }}>{d.cardTitle || 'What you get'}</b>
+      {bullets.map((b, i) => <div key={i} className="check"><i style={{ background: 'var(--red)' }}><Icon name="check" size={12} stroke={3} /></i><span>{b.text}</span></div>)}
+    </div>
+  );
   return (
-    <section className={`sec ${bgc(d.bg)}`} style={{ paddingTop: 72 }}>
-      <div className="container split">
+    <section className={`sec hero ${bgc(d.bg)}`} style={{ paddingTop: 64 }}>
+      <div className="hero-deco" aria-hidden="true"><span className="b1" /><span className="b2" /><span className="dots" /></div>
+      <div className="container split" style={{ position: 'relative' }}>
         <div style={{ flex: '1 1 520px', textAlign: side ? undefined : 'center', maxWidth: side ? undefined : 860, margin: side ? undefined : '0 auto' }}>
-          {d.breadcrumb && <nav aria-label="Breadcrumb" className="small muted" style={{ marginBottom: 22 }}><Link href="/" className="muted">Home</Link>{(ctx.crumbs || []).map((c) => <span key={c.url}> / <Link href={c.url} className="muted">{c.label}</Link></span>)} / <b style={{ color: 'var(--ink)' }} aria-current="page">{ctx.title}</b></nav>}
-          {has(d.eyebrow) && (d.breadcrumb ? <div className="eyebrow">{d.eyebrow}</div> : <span className="pill" style={{ background: '#fff', color: 'var(--blue)', border: '1px solid #e1e5f0', padding: '8px 16px', fontSize: 13 }}>{d.eyebrow}</span>)}
-          <h1 className="h1">{d.heading}{has(d.highlight) && <> <span style={{ color: 'var(--blue)' }}>{d.highlight}</span></>}</h1>
+          {d.breadcrumb && <nav aria-label="Breadcrumb" className="crumbs"><Link href="/">Home</Link>{(ctx.crumbs || []).map((c) => <span key={c.url}><i>/</i><Link href={c.url}>{c.label}</Link></span>)}<i>/</i><b aria-current="page">{ctx.title}</b></nav>}
+          {has(d.eyebrow) && <span className="hero-pill"><span className="dot" />{d.eyebrow}</span>}
+          <h1 className="h1">{d.heading}{has(d.highlight) && <> <span className="grad-text">{d.highlight}</span></>}</h1>
           {has(d.text) && <p className="lead" style={{ fontSize: 19, maxWidth: 600, marginInline: side ? undefined : 'auto' }}>{d.text}</p>}
           {(has(d.primaryText) || has(d.secondaryText)) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 34, justifyContent: side ? undefined : 'center' }}>
-              {has(d.primaryText) && <A href={d.primaryLink || '/contact'} className="btn btn-red btn-lg">{d.primaryText}</A>}
+              {has(d.primaryText) && <A href={d.primaryLink || '/contact'} className="btn btn-red btn-lg btn-glow">{d.primaryText}</A>}
               {has(d.secondaryText) && <A href={d.secondaryLink || '#'} className="btn btn-outline btn-lg">{d.secondaryText}</A>}
+            </div>
+          )}
+          {d.breadcrumb && (
+            <div className="trust-row" style={{ justifyContent: side ? undefined : 'center' }}>
+              <span><Icon name="clock" size={16} />Free analysis in 24 hours</span>
+              <span><Icon name="chart" size={16} />Transparent reporting</span>
+              <span><Icon name="users" size={16} />Dedicated account manager</span>
             </div>
           )}
           {badges.length > 0 && (
@@ -51,13 +79,13 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
           )}
         </div>
         {side && (
-          <div style={{ flex: '1 1 420px' }}>
-            {has(d.image) ? <img src={d.image} alt={d.heading || ''} style={{ width: '100%', borderRadius: 24, display: 'block' }} /> : bullets.length ? (
-              <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 24, padding: 32, boxShadow: '0 30px 60px rgba(18,27,69,.22)' }}>
-                <b style={{ font: '700 20px var(--head)' }}>{d.cardTitle || 'What you get'}</b>
-                {bullets.map((b, i) => <div key={i} className="check" style={{ color: '#dce3fa' }}><i style={{ background: 'var(--red)' }}><Icon name="check" size={12} stroke={3} /></i><span>{b.text}</span></div>)}
+          <div style={{ flex: '1 1 440px' }}>
+            {has(d.image) ? (
+              <div className="hero-visual">
+                <img src={d.image} alt="" className={/\.svg($|\?)/.test(d.image) ? 'art' : 'photo'} />
+                {bullets.length > 0 && bulletCard(true)}
               </div>
-            ) : (
+            ) : bullets.length ? bulletCard(false) : (
               <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 24, padding: 28, boxShadow: '0 30px 60px rgba(18,27,69,.25)' }}>
                 <div className="small" style={{ color: '#9aa5c9' }}>{d.cardTitle}</div>
                 <div style={{ font: '800 44px var(--head)', marginTop: 6 }}>{d.cardValue}</div>
@@ -153,13 +181,14 @@ async function ServicesGrid({ d }: { d: any }) {
 }
 
 function Steps({ d }: { d: any }) {
+  const items = list(d.items);
   return (
     <section className={`sec ${bgc(d.bg)}`}>
       <div className="container">
-        <Head d={d} dark={d.bg === 'dark'} />
-        <div className="cards">
-          {list(d.items).map((s, i) => <div key={i} className="scard"><div className="num">{String(i + 1).padStart(2, '0')}</div><h3 style={{ fontSize: 22 }}>{s.title}</h3><p>{s.text}</p></div>)}
-        </div>
+        <Head d={d} center dark={d.bg === 'dark'} />
+        <ol className="timeline" style={{ ['--n' as any]: items.length }}>
+          {items.map((s, i) => <li key={i}><span className="t-num">{String(i + 1).padStart(2, '0')}</span><h3>{s.title}</h3><p>{s.text}</p></li>)}
+        </ol>
       </div>
     </section>
   );
@@ -178,11 +207,11 @@ async function Links({ d }: { d: any }) {
         )}
         <div className={`cards ${cols}`}>
           {items.map((c, i) => (
-            <Link key={i} href={c.url || '#'} className={`scard card-link ${d.bg === 'white' ? 'soft' : ''}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-              {has(c.icon) && <span className="icon-box" style={{ width: 44, height: 44 }}><Icon name={c.icon} size={22} /></span>}
+            <Link key={i} href={c.url || '#'} className={`scard card-link lcard ${d.bg === 'white' ? 'soft' : ''}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <span className="icon-box grad"><Icon name={autoIcon(c.icon, c.title, i)} size={22} /></span>
               <h3 style={{ fontSize: 19 }}>{c.title}</h3>
               {has(c.text) && <p style={{ margin: 0 }}>{c.text}</p>}
-              <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--blue)', marginTop: 'auto' }}>Learn more →</span>
+              <span className="more">Learn more <span className="arr">→</span></span>
             </Link>
           ))}
         </div>
@@ -198,8 +227,8 @@ function Cards({ d }: { d: any }) {
   const grid = (
     <div className={`cards ${cols}`} style={twoCol ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 16 } : undefined}>
       {items.map((c, i) => (
-        <div key={i} className={`scard ${d.bg === 'white' ? 'soft' : ''}`}>
-          {d.numbered ? <div className="num">{String(i + 1).padStart(2, '0')}</div> : has(c.icon) ? <span className="icon-box red" style={{ width: 44, height: 44 }}><Icon name={c.icon} size={22} /></span> : null}
+        <div key={i} className={`scard fcard ${d.bg === 'white' ? 'soft' : ''}`}>
+          {d.numbered ? <div className="num">{String(i + 1).padStart(2, '0')}</div> : has(c.icon) ? <span className={`icon-box ${i % 3 === 1 ? 'red' : i % 3 === 2 ? 'ink' : ''}`} style={{ width: 48, height: 48 }}><Icon name={autoIcon(c.icon, c.title, i)} size={22} /></span> : null}
           <h3>{c.title}</h3>
           {has(c.text) && <p>{c.text}</p>}
         </div>
@@ -282,13 +311,13 @@ function Split({ d }: { d: any }) {
   const vid = youtubeId(d.videoUrl);
   const media = vid ? (
     <div style={{ position: 'relative', aspectRatio: '16/10', borderRadius: 24, overflow: 'hidden' }}><iframe src={`https://www.youtube-nocookie.com/embed/${vid}`} title={d.heading || 'Video'} allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} /></div>
-  ) : has(d.image) ? <img src={d.image} alt={d.heading || ''} loading="lazy" style={{ width: '100%', borderRadius: 24, display: 'block' }} /> : null;
+  ) : has(d.image) ? <div className={/\.svg($|\?)/.test(d.image) ? 'split-art' : 'split-photo'}><img src={d.image} alt={d.heading || ''} loading="lazy" /></div> : null;
   const text = (
     <div>
       {has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}
       <h2 className="h2">{d.heading}</h2>
       {has(d.text) && <p className="lead" style={{ whiteSpace: 'pre-line' }}>{d.text}</p>}
-      {list(d.bullets).map((b, i) => <div key={i} className="check"><i><Icon name="check" size={13} stroke={3} /></i><span>{b.text}</span></div>)}
+      <div className="checks">{list(d.bullets).map((b, i) => <div key={i} className="check"><i><Icon name="check" size={13} stroke={3} /></i><span>{b.text}</span></div>)}</div>
       {has(d.buttonText) && <A href={d.buttonLink || '#'} className="btn btn-red btn-lg" style={{ marginTop: 28 }}>{d.buttonText}</A>}
     </div>
   );
@@ -328,10 +357,19 @@ function Faq({ d }: { d: any }) {
   const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
   return (
     <section className={`sec ${bgc(d.bg)}`}>
-      <div className="container" style={{ maxWidth: 880 }}>
-        {has(d.heading) && <h2 className="h2" style={{ textAlign: 'center', marginBottom: 36 }}>{d.heading}</h2>}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {items.map((f, i) => <details key={i} className="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      <div className="container faq-wrap">
+        <div className="faq-side">
+          <div className="eyebrow">FAQs</div>
+          {has(d.heading) && <h2 className="h2">{d.heading}</h2>}
+          <div className="faq-help">
+            <span className="icon-box red"><Icon name="chat" size={22} /></span>
+            <b>Still have a question?</b>
+            <p>Talk to our team. You get a free analysis report within 24 hours.</p>
+            <Link href="/contact" className="btn btn-dark">Ask us anything →</Link>
+          </div>
+        </div>
+        <div className="faq-list">
+          {items.map((f, i) => <details key={i} className="faq" open={i === 0}><summary>{f.q}<span className="pm" aria-hidden="true" /></summary><p>{f.a}</p></details>)}
         </div>
       </div>
       {items.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />}
@@ -344,7 +382,8 @@ function Cta({ d }: { d: any }) {
   return (
     <section className="sec bg-white" style={{ paddingTop: 24 }}>
       <div className="container">
-        <div style={{ background: dark ? 'var(--ink)' : 'var(--blue)', color: '#fff', borderRadius: 28, padding: 'clamp(32px, 5vw, 56px)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 28 }}>
+        <div className={`cta-box ${dark ? 'dark' : 'blue'}`}>
+          <span className="cta-ring r1" aria-hidden="true" /><span className="cta-ring r2" aria-hidden="true" />
           <div style={{ maxWidth: 680 }}><h2 className="h2" style={{ marginTop: 0 }}>{d.heading}</h2>{has(d.text) && <p style={{ fontSize: 17, lineHeight: 1.6, color: dark ? '#b6bfdc' : '#dce3fa', margin: '14px 0 0' }}>{d.text}</p>}</div>
           {has(d.buttonText) && <A href={d.buttonLink || '/contact'} className={`btn btn-lg ${dark ? 'btn-red' : 'btn-white'}`}>{d.buttonText}</A>}
         </div>

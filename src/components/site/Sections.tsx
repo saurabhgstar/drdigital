@@ -315,7 +315,7 @@ function Split({ d }: { d: any }) {
   const text = (
     <div>
       {has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}
-      <h2 className="h2">{d.heading}</h2>
+      {d.asH1 ? <h1 className="h1">{d.heading}</h1> : <h2 className="h2">{d.heading}</h2>}
       {has(d.text) && <p className="lead" style={{ whiteSpace: 'pre-line' }}>{d.text}</p>}
       <div className="checks">{list(d.bullets).map((b, i) => <div key={i} className="check"><i><Icon name="check" size={13} stroke={3} /></i><span>{b.text}</span></div>)}</div>
       {has(d.buttonText) && <A href={d.buttonLink || '#'} className="btn btn-red btn-lg" style={{ marginTop: 28 }}>{d.buttonText}</A>}
@@ -561,5 +561,8 @@ const R: Record<string, (p: { d: any; ctx: Ctx }) => any> = {
 };
 
 export default function Sections({ sections, ctx }: { sections: Section[]; ctx: Ctx }) {
-  return <>{sections.filter((s) => !s.hidden && R[s.type]).map((s) => { const C = R[s.type]; return <C key={s.id} d={s.data || {}} ctx={ctx} />; })}</>;
+  const shown = sections.filter((s) => !s.hidden && R[s.type]);
+  // A page without a hero still needs one H1: the first section's heading becomes it.
+  const needH1 = shown.length > 0 && !shown.some((s) => s.type === 'hero' || s.type === 'pageHeader');
+  return <>{shown.map((s, i) => { const C = R[s.type]; return <C key={s.id} d={needH1 && i === 0 ? { ...s.data, asH1: true } : s.data || {}} ctx={ctx} />; })}</>;
 }

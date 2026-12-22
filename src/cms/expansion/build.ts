@@ -3,19 +3,21 @@
  * plus the header mega menu and footer. Pages the plan says need verified details are created as drafts.
  */
 import { SERVICES, SERVICE_GROUPS, type SvcRow } from './services';
+import { buildFinalPages, FINAL_PUBLISH } from './finish';
 import { MARKETPLACE, MARKETPLACE_STEPS, INDUSTRIES, ACADEMY } from './verticals';
 
 type Sec = { id: string; type: string; data: any };
 export type NewPage = { slug: string; kind: 'page' | 'service'; title: string; sort: number; published: boolean; card: any; seo: any; sections: Sec[] };
 
 let n = 0;
-const S = (type: string, data: any): Sec => ({ id: `x${(++n).toString(36)}${Math.random().toString(36).slice(2, 6)}`, type, data });
+export type { Sec };
+export const S = (type: string, data: any): Sec => ({ id: `x${(++n).toString(36)}${Math.random().toString(36).slice(2, 6)}`, type, data });
 const split = (s: string) => { const [title, text] = s.split('|'); return { title, text }; };
-const cta = (heading: string, text: string, buttonText = 'Get a Free Proposal →', buttonLink = '/contact', style = 'dark') => S('cta', { heading, text, buttonText, buttonLink, style });
-const hero = (eyebrow: string, heading: string, text: string, opts: any = {}) => S('hero', { bg: 'light', breadcrumb: true, eyebrow, heading, text, primaryText: 'Get a Free Proposal →', primaryLink: '/contact', secondaryText: 'Free website analysis', secondaryLink: '/seo-analyzer', badges: [], cardStats: [], bullets: [], ...opts });
-const link = (title: string, url: string, text = '', icon = '') => ({ title, url, text, icon });
+export const cta = (heading: string, text: string, buttonText = 'Get a Free Proposal →', buttonLink = '/contact', style = 'dark') => S('cta', { heading, text, buttonText, buttonLink, style });
+export const hero = (eyebrow: string, heading: string, text: string, opts: any = {}) => S('hero', { bg: 'light', breadcrumb: true, eyebrow, heading, text, primaryText: 'Get a Free Proposal →', primaryLink: '/contact', secondaryText: 'Free website analysis', secondaryLink: '/seo-analyzer', badges: [], cardStats: [], bullets: [], ...opts });
+export const link = (title: string, url: string, text = '', icon = '') => ({ title, url, text, icon });
 /** First sentence of a text, ending with exactly one full stop. */
-const first = (t: string) => t.split(/(?<=[.!?])\s/)[0].replace(/[.!?]?$/, '.').replace(/\.\.$/, '.');
+export const first = (t: string) => t.split(/(?<=[.!?])\s/)[0].replace(/[.!?]?$/, '.').replace(/\.\.$/, '.');
 
 const svcUrl = (s: SvcRow) => `/services/${s.slug}`;
 const mktUrl = (s: SvcRow) => (s.slug === 'marketplace' ? '/marketplace' : `/marketplace/${s.slug}`);
@@ -40,7 +42,7 @@ function servicePage(s: SvcRow, opts: { base: 'services' | 'marketplace'; steps:
 }
 
 /* ---------------- Locations ---------------- */
-const COUNTRIES: { slug: string; name: string; adj: string; currency: string; time: string; context: string; markets: string; office?: string }[] = [
+export const COUNTRIES: { slug: string; name: string; adj: string; currency: string; time: string; context: string; markets: string; office?: string }[] = [
   { slug: 'india', name: 'India', adj: 'Indian', currency: 'INR', time: 'Our delivery team works from Noida, so we share your working hours.', office: 'Our team is based at our office in Noida, Uttar Pradesh.',
     context: 'Indian buyers research heavily on mobile, compare on marketplaces such as Amazon and Flipkart, and increasingly expect WhatsApp as a way to talk to businesses. Competition for local and national search is intense in most categories, so clear positioning, fast mobile pages and well-structured campaigns matter.',
     markets: 'We work with Indian businesses on SEO, Google and Meta Ads, Amazon and Flipkart, websites and WhatsApp-based lead follow-up.' },
@@ -60,7 +62,7 @@ const COUNTRIES: { slug: string; name: string; adj: string; currency: string; ti
     context: 'Australian buyers rely heavily on Google search and reviews, and eCommerce competition is strong. Local SEO and Google Ads are key for service businesses, while online stores invest in Shopping, Meta and conversion optimisation.',
     markets: 'We support Australian businesses with SEO, eCommerce SEO, Google Ads and social media, delivered remotely.' },
 ];
-const CITIES: [string, string][] = [
+export const CITIES: [string, string][] = [
   ['india', 'Delhi'], ['india', 'Noida'], ['india', 'Gurugram'], ['india', 'Mumbai'], ['india', 'Bengaluru'], ['india', 'Hyderabad'], ['india', 'Pune'],
   ['usa', 'New York'], ['usa', 'Los Angeles'], ['usa', 'Chicago'], ['usa', 'Houston'], ['usa', 'Dallas'],
   ['uk', 'London'], ['uk', 'Manchester'], ['uk', 'Birmingham'],
@@ -68,7 +70,7 @@ const CITIES: [string, string][] = [
   ['canada', 'Toronto'], ['canada', 'Vancouver'], ['canada', 'Calgary'],
   ['australia', 'Sydney'], ['australia', 'Melbourne'], ['australia', 'Brisbane'],
 ];
-const SVC_LOC: [string, string, string, string][] = [
+export const SVC_LOC: [string, string, string, string][] = [
   ['uae/dubai/seo-agency', 'SEO Agency in Dubai', 'seo', 'uae'],
   ['uae/dubai/google-ads-agency', 'Google Ads Agency in Dubai', 'google-ads', 'uae'],
   ['uk/london/social-media-marketing', 'Social Media Marketing Agency in London', 'social-media-marketing', 'uk'],
@@ -78,8 +80,8 @@ const SVC_LOC: [string, string, string, string][] = [
   ['usa/amazon-marketing', 'Amazon Marketing Agency in USA', 'marketplace:amazon', 'usa'],
   ['uk/marketplace-management', 'Marketplace Management in UK', 'marketplace:account-management', 'uk'],
 ];
-const kebab = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const PILLAR_LINKS = () => SERVICES.filter((s) => s.pillar).map((s) => link(s.name, svcUrl(s), first(s.sub), s.icon));
+export const kebab = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const PILLAR_LINKS = () => SERVICES.filter((s) => s.pillar).map((s) => link(s.name, svcUrl(s), first(s.sub), s.icon));
 
 function countryPage(c: typeof COUNTRIES[number], i: number): NewPage {
   return {
@@ -394,7 +396,10 @@ export function buildPlanPages(): NewPage[] {
   CITIES.forEach(([c, city], i) => pages.push(cityPage(COUNTRIES.find((x) => x.slug === c)!, city, i)));
   SVC_LOC.forEach((row, i) => pages.push(serviceLocationPage(row, i)));
   pages.push(...hubPages(), ...companyPages());
-  return pages;
+  // Final content for pages that started as drafts (see finish.ts)
+  const fin = new Map(buildFinalPages().map((p) => [p.slug, p]));
+  const out = pages.map((p) => fin.get(p.slug) || (FINAL_PUBLISH.includes(p.slug) ? { ...p, published: true } : p));
+  return out;
 }
 
 /* ---------------- Header mega menu & footer ---------------- */

@@ -4,6 +4,8 @@ import { q, one, newId } from './db';
 import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '../cms/seed';
 import { buildPlanPages, PLAN_NAV, PLAN_FOOTER, PLAN_FOOTER_BOTTOM, RENAMES, FEATURED } from '../cms/expansion/build';
 import { themeFor, illustration, whySection } from '../cms/expansion/visuals';
+import { buildFinalPages, FINAL_PUBLISH } from '../cms/expansion/finish';
+import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
 import { SEED_POSTS } from '../cms/seedPosts';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
@@ -22,7 +24,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); return migrateAnalyzer(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); return migrateRedirects(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -35,6 +37,9 @@ async function seed() {
   await migratePlan();
   await migrateDesign();
   await migrateAnalyzer();
+  await migrateFinish();
+  await migrateSeo();
+  await migrateRedirects();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -115,6 +120,95 @@ async function migrateAnalyzer() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_analyzer_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+const PLACEHOLDER = /\[(Add |Before publishing|Confirm|Name\]|Paste |Job title|Guide title|Local |Publish accurate|Realistic|date\]|Accurate)/;
+const promoData = () => ({ bg: 'white', eyebrow: 'Free Website Analyzer', heading: 'How healthy is your website?', text: 'Get your SEO, speed, mobile and AI search scores in about a minute, with a prioritized list of what to fix first. 100% free.', buttonText: 'Analyze my website →' });
+/** Same finishing touches as the design and analyzer migrations: hero illustration and analyzer box. */
+function decorate(slug: string, secs: any[]) {
+  const theme = themeFor(slug);
+  const hero = secs.find((x) => x.type === 'hero');
+  if (theme && hero && !String(hero.data?.image || '').trim()) hero.data = { ...hero.data, image: illustration(theme) };
+  if (!NO_PROMO.has(slug) && !secs.some((x) => x.type === 'analyzerPromo' || x.type === 'contact')) {
+    let at = secs.findIndex((x) => x.type === 'faq');
+    if (at <= 0) { const c = secs.map((x) => x.type).lastIndexOf('cta'); at = c >= 0 ? c : secs.length; }
+    secs.splice(at, 0, { id: newId('s_'), type: 'analyzerPromo', data: promoData() });
+  }
+  return secs;
+}
+
+/** Replaces placeholder drafts with final content and publishes them. Pages the team already edited are left alone. */
+async function migrateFinish() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_finish_v1'])) return;
+  for (const p of buildFinalPages()) {
+    const row = await one<any>('SELECT id, sections, published FROM pages WHERE slug = $1', [p.slug]);
+    const secs = decorate(p.slug, JSON.parse(JSON.stringify(p.sections)));
+    if (!row) {
+      await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(secs), JSON.stringify(p.seo), JSON.stringify(p.card), true, p.sort]);
+    } else if (PLACEHOLDER.test(JSON.stringify(j(row.sections) || []))) {
+      await q('UPDATE pages SET sections = $1, title = $2, published = true WHERE id = $3', [JSON.stringify(secs), p.title, row.id]);
+    } else if (!row.published && p.slug !== 'privacy-policy') {
+      await q('UPDATE pages SET published = true WHERE id = $1', [row.id]);
+    }
+  }
+  for (const slug of FINAL_PUBLISH) {
+    const row = await one<any>('SELECT id, sections FROM pages WHERE slug = $1', [slug]);
+    if (row && !PLACEHOLDER.test(JSON.stringify(j(row.sections) || []))) await q('UPDATE pages SET published = true WHERE id = $1', [row.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_finish_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Fills SEO titles, meta descriptions and share images. Only empty or weak values are replaced. */
+async function migrateSeo() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_seo_v1'])) return;
+  for (const r of await q<any>('SELECT id, slug, seo FROM pages')) {
+    const seo = j(r.seo) || {};
+    const want = PAGE_SEO[r.slug];
+    let changed = false;
+    const desc = String(seo.description || '');
+    if (want && (desc.length < 120 || desc.length > 165)) { seo.description = want[1]; changed = true; }
+    if (want && (!String(seo.title || '').trim() || String(seo.title).length > 44 || changed)) { seo.title = want[0]; changed = true; }
+    const theme = themeFor(r.slug);
+    if (!String(seo.ogImage || '').trim()) { seo.ogImage = `/og/${theme || 'default'}.png`; changed = true; }
+    if (changed) await q('UPDATE pages SET seo = $1 WHERE id = $2', [JSON.stringify(seo), r.id]);
+  }
+  for (const r of await q<any>('SELECT id, slug, seo FROM posts')) {
+    const seo = j(r.seo) || {};
+    let ch = false;
+    if (POST_SEO[r.slug] && String(seo.description || '').length < 115) { seo.description = POST_SEO[r.slug]; ch = true; }
+    if (POST_TITLES[r.slug] && (!String(seo.title || '').trim() || String(seo.title).length > 44)) { seo.title = POST_TITLES[r.slug]; ch = true; }
+    if (ch) await q('UPDATE posts SET seo = $1 WHERE id = $2', [JSON.stringify(seo), r.id]);
+  }
+  const row = await one<any>("SELECT value FROM settings WHERE key = 'seo'");
+  if (row) {
+    const v = j(row.value) || {};
+    if (!v.defaultOgImage || v.defaultOgImage === '/logo.png') { v.defaultOgImage = '/og/default.png'; await q("UPDATE settings SET value = $1 WHERE key = 'seo'", [JSON.stringify(v)]); }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_seo_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Old WordPress URLs on drdigitalads.com mapped to the new pages, so rankings and links carry over when the domain moves. */
+const OLD_URLS: [string, string][] = [
+  ['/digital-marketing', '/services'], ['/about-us', '/about'], ['/why-choose-us', '/about'], ['/contact-us', '/contact'],
+  ['/digital-marketing-strategy-development', '/our-process'], ['/search-engine-optimization', '/services/seo'], ['/local-seo', '/services/local-seo'],
+  ['/technical-seo', '/services/technical-seo'], ['/enterprise-seo-audit', '/services/seo-audit'], ['/pay-per-click', '/services/google-ads'],
+  ['/search-engine-marketing', '/services/google-ads'], ['/lead-generation-services', '/services/lead-generation'], ['/social-media-marketing-2', '/services/social-media-marketing'],
+  ['/social-media-marketing', '/services/social-media-marketing'], ['/social-media-management', '/services/facebook-instagram-management'], ['/link-building', '/services/off-page-seo'],
+  ['/web-design-development', '/services/website-development'], ['/custom-web-design', '/services/website-development'], ['/ecommerce-marketing', '/services/ecommerce-marketing'],
+  ['/ecommerce-seo', '/services/ecommerce-seo'], ['/shopify-seo', '/services/shopify-seo'], ['/shopify-web-design', '/services/shopify-development'],
+  ['/ecommerce-website-design', '/services/ecommerce-website-development'], ['/shop', '/services'], ['/cart', '/'], ['/checkout', '/'], ['/my-account', '/login'],
+  ['/courses', '/academy'], ['/courses/*', '/academy'], ['/course-category/*', '/academy'], ['/lesson/*', '/academy'], ['/lessons/*', '/academy'], ['/quizzes/*', '/academy'],
+  ['/portfolio/*', '/portfolio'], ['/category_portfolio/*', '/portfolio'], ['/portfolio-category/*', '/portfolio'], ['/product/*', '/services'], ['/product-category/*', '/services'],
+  ['/product-tag/*', '/services'], ['/team/*', '/team'], ['/author/*', '/about'], ['/events', '/'], ['/events/*', '/'], ['/feed', '/blog'], ['/category/*', '/blog'], ['/tag/*', '/blog'],
+];
+async function migrateRedirects() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_redirects_v1'])) return;
+  for (const [from, to] of OLD_URLS) {
+    if (!from.endsWith('/*') && (await one('SELECT id FROM pages WHERE slug = $1', [from.slice(1)]))) continue;
+    await q('INSERT INTO redirects (id, from_path, to_path, code) VALUES ($1,$2,$3,301) ON CONFLICT (from_path) DO NOTHING', [newId('r_'), from, to]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_redirects_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */
@@ -199,7 +293,11 @@ export async function getPostById(id: string) {
 }
 
 export async function findRedirect(path: string) {
-  const r = await one<any>('SELECT id, to_path, code FROM redirects WHERE from_path = $1', [path]);
+  let r = await one<any>('SELECT id, to_path, code FROM redirects WHERE from_path = $1', [path]);
+  if (!r) {
+    // Prefix rules such as /courses/* catch every old URL under a folder (longest prefix wins).
+    r = await one<any>("SELECT id, to_path, code FROM redirects WHERE from_path LIKE '%/*' AND $1 LIKE (left(from_path, length(from_path) - 1) || '%') ORDER BY length(from_path) DESC LIMIT 1", [path]);
+  }
   if (r) await q('UPDATE redirects SET hits = hits + 1 WHERE id = $1', [r.id]);
   return r as { to_path: string; code: number } | null;
 }

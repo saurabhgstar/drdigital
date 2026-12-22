@@ -12,13 +12,36 @@ const Chevron = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none
 const Spark = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>;
 
 /** Desktop dropdown: a full-width panel under the header, so it never runs off the screen. */
-function DesktopItem({ item, active, setActive }: { item: NavItem; active: string; setActive: (v: string) => void }) {
+function DesktopItem({ item, active, setActive, alignRight }: { item: NavItem; active: string; setActive: (v: string) => void; alignRight: boolean }) {
   const open = active === item.label;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const id = 'dp-' + item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const enter = () => { if (timer.current) clearTimeout(timer.current); setActive(item.label); };
   const leave = () => { timer.current = setTimeout(() => setActive(''), 140); };
   const cols = item.columns;
+  // Small menus get a compact card under the item; only big menus use the full-width panel.
+  const compact = cols.length <= 2;
+  if (compact) {
+    return (
+      <div className={`ditem compact${open ? ' open' : ''}`} onMouseEnter={enter} onMouseLeave={leave}>
+        <Link href={item.url} className="dlink" onClick={() => setActive('')}>{item.label}</Link>
+        <button type="button" className="dcaret" aria-expanded={open} aria-controls={id} aria-label={`Show ${item.label} menu`} onClick={() => setActive(open ? '' : item.label)}><Chevron /></button>
+        <div id={id} className={`ddrop${alignRight ? ' right' : ''}`} hidden={!open}>
+          <div className={`ddrop-in n${cols.length}`}>
+            <div className="ddrop-cols">
+              {cols.map((c) => (
+                <div key={c.title + (c.links[0]?.url || '')} className="dcol">
+                  {cols.length > 1 && c.title && <div className="dtitle">{c.title}</div>}
+                  <div className="dlinks">{c.links.map((l) => <Link key={l.url + l.label} href={l.url} onClick={() => setActive('')}>{l.label}</Link>)}</div>
+                </div>
+              ))}
+            </div>
+            <Link href={item.url} className="ddrop-all" onClick={() => setActive('')}>View all {item.label} →</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`ditem${open ? ' open' : ''}`} onMouseEnter={enter} onMouseLeave={leave}>
       <Link href={item.url} className="dlink" onClick={() => setActive('')}>{item.label}</Link>
@@ -64,8 +87,8 @@ export default function SiteNav({ items, logo, siteName, az, cta, phone, email }
   return (
     <>
       <nav className="dnav" aria-label="Main">
-        {items.map((it) => it.columns.length
-          ? <DesktopItem key={it.label} item={it} active={active} setActive={setActive} />
+        {items.map((it, i) => it.columns.length
+          ? <DesktopItem key={it.label} item={it} active={active} setActive={setActive} alignRight={i >= items.length - 3} />
           : <Link key={it.label} href={it.url} className="dlink solo">{it.label}</Link>)}
       </nav>
 

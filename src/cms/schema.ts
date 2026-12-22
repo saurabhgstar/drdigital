@@ -64,13 +64,13 @@ export const SECTIONS: SectionDef[] = [
     defaults: { bg: 'light', heading: 'Your heading', text: '', primaryText: 'Get Free Proposal', primaryLink: '/contact', badges: [], cardStats: [], bullets: [] },
   },
   {
-    type: 'logos', label: 'Client logos strip', description: 'Row of client logos or names.',
+    type: 'logos', label: 'Client logos strip', description: 'Client logos. With 4 or more logo images they scroll as a slider.',
     fields: [T('title', 'Small title'), { key: 'items', label: 'Logos', type: 'list', itemLabel: 'logo', fields: [T('name', 'Name'), IMG('image', 'Logo image (optional)')] }],
     defaults: { title: 'Trusted by growing brands worldwide', items: [] },
   },
   {
-    type: 'badges', label: 'Partner badges', description: 'Cards with badge image, title and subtitle (Shopify Partner etc).',
-    fields: [{ key: 'items', label: 'Badges', type: 'list', itemLabel: 'badge', fields: [IMG('image', 'Badge image'), T('title', 'Title'), T('subtitle', 'Subtitle')] }],
+    type: 'badges', label: 'Partner badges', description: 'Partner logos (Shopify Partner etc). With 4 or more logos and no titles they scroll as a slider.',
+    fields: [T('title', 'Small title (optional)'), { key: 'items', label: 'Badges', type: 'list', itemLabel: 'badge', fields: [IMG('image', 'Badge image'), T('title', 'Title'), T('subtitle', 'Subtitle')] }],
     defaults: { items: [] },
   },
   {

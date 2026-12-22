@@ -24,7 +24,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); return migrateRedirects(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); return migrateLogos(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -40,6 +40,7 @@ async function seed() {
   await migrateFinish();
   await migrateSeo();
   await migrateRedirects();
+  await migrateLogos();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -209,6 +210,48 @@ async function migrateRedirects() {
     await q('INSERT INTO redirects (id, from_path, to_path, code) VALUES ($1,$2,$3,301) ON CONFLICT (from_path) DO NOTHING', [newId('r_'), from, to]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_redirects_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+const CLIENT_LOGOS: [string, string][] = [
+  ['the-mola', 'The Mola'], ['waheguru-travels', 'Waheguru Travels'], ['bhagwati-ayurved', 'Bhagwati Ayurved'], ['sungarner', 'SunGarner'],
+  ['amat', 'Austin Medical Assistant Training'], ['kalki-fashion', 'Kalki Fashion'], ['delight-erp', 'Delight ERP'], ['astro-nupur', 'Astro Nupur'],
+  ['safety-xpress', 'Safety Xpress'], ['gempundit', 'GemPundit'], ['sushiko', 'Sushiko'], ['yu-turn', 'Yu Turn Celebrations'],
+  ['derma-with-me', 'Derma with Me'], ['synchrony', 'Synchrony'], ['im-powered', "I'm Powered"], ['super-vee', 'Super Vee South Africa'],
+  ['karol-bagh-jewellers', 'Karol Bagh Jewellers'], ['naaz-by-nazia', 'Naaz by Nazia'],
+];
+const PARTNER_LOGOS: [string, string, string][] = [
+  ['shopify-partner', 'Shopify Partner', 'partner-3-'], ['wix-partners', 'Wix Partners', 'partner-2-'], ['google-partner', 'Google Premier Partner', 'partner-1-'],
+  ['meta-marketing-partner', 'Facebook Marketing Partner', 'partner-6-'], ['clutch', 'Clutch', 'partner-7-'], ['bing-ads', 'Bing Ads', 'partner-8-'],
+];
+/** Client logo slider and cleaned-up partner logos on the home page. Only replaces text-only logos and the original partner uploads. */
+async function migrateLogos() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_logos_v1'])) return;
+  const home = await one<any>("SELECT id, sections FROM pages WHERE slug = ''");
+  if (home) {
+    const secs: any[] = j(home.sections) || [];
+    let changed = false;
+    for (const sec of secs) {
+      const items: any[] = sec.data?.items || [];
+      if (sec.type === 'logos' && !items.some((x) => String(x.image || '').trim())) {
+        sec.data = { ...sec.data, items: CLIENT_LOGOS.map(([f, name]) => ({ name, image: `/clients/${f}.webp` })) };
+        changed = true;
+      }
+      if (sec.type === 'badges') {
+        if (!items.some((x) => String(x.image || '').trim())) {
+          sec.data = { ...sec.data, items: PARTNER_LOGOS.map(([f, title]) => ({ image: `/partners/${f}.webp`, title: '', subtitle: '', alt: title })) };
+          changed = true;
+        } else {
+          for (const it of items) {
+            const m = PARTNER_LOGOS.find(([, , prefix]) => String(it.image || '').includes('/media/' + prefix));
+            if (m) { it.image = `/partners/${m[0]}.webp`; if (!it.title) it.alt = m[1]; changed = true; }
+          }
+        }
+        if (!sec.data.title) { sec.data.title = 'Our partners & platforms'; changed = true; }
+      }
+    }
+    if (changed) await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_logos_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

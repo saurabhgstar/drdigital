@@ -105,26 +105,56 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
   );
 }
 
-function Logos({ d }: { d: any }) {
+/** Endless logo slider. The list is drawn twice and slid by half its width, so the loop has no visible jump. */
+function Marquee({ items, variant, label }: { items: { name?: string; image?: string; title?: string }[]; variant: 'clients' | 'partners'; label: string }) {
+  const logos = items.filter((l) => has(l.image));
+  const secs = Math.max(18, logos.length * (variant === 'partners' ? 4 : 3));
+  const set = (hidden: boolean) => logos.map((l, i) => (
+    <li key={(hidden ? 'b' : 'a') + i} className="mq-item" aria-hidden={hidden || undefined}>
+      <img src={l.image} alt={hidden ? '' : (l.name || l.title || (l as any).alt || '')} loading="lazy" decoding="async" />
+    </li>
+  ));
   return (
-    <section className="sec tight bg-white" style={{ borderBottom: '1px solid #eef0f6', padding: '40px 0' }}>
+    <div className={`mq mq-${variant}`} style={{ ['--mq-dur' as any]: `${secs}s` }} role="region" aria-label={label}>
+      <ul className="mq-track">{set(false)}{set(true)}</ul>
+    </div>
+  );
+}
+
+function Logos({ d }: { d: any }) {
+  const items = list(d.items);
+  const withImages = items.filter((l) => has(l.image)).length;
+  return (
+    <section className="sec tight bg-white" style={{ borderBottom: '1px solid #eef0f6', padding: '40px 0 44px' }}>
       <div className="container">
         {has(d.title) && <p className="small muted" style={{ textAlign: 'center', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 22px' }}>{d.title}</p>}
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '18px 48px', font: '800 20px var(--head)', color: '#8a92ae' }}>
-          {list(d.items).map((l, i) => has(l.image) ? <img key={i} src={l.image} alt={l.name || ''} style={{ height: 36, width: 'auto', filter: 'grayscale(1)', opacity: .7 }} /> : <span key={i}>{l.name}</span>)}
-        </div>
       </div>
+      {withImages >= 4 ? <Marquee items={items} variant="clients" label={d.title || 'Client logos'} /> : (
+        <div className="container"><div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '18px 48px', font: '800 20px var(--head)', color: '#8a92ae' }}>
+          {items.map((l, i) => has(l.image) ? <img key={i} src={l.image} alt={l.name || ''} style={{ height: 40, width: 'auto' }} /> : <span key={i}>{l.name}</span>)}
+        </div></div>
+      )}
     </section>
   );
 }
 
 function Badges({ d }: { d: any }) {
+  const items = list(d.items);
+  const imagesOnly = items.length > 0 && items.every((b) => has(b.image));
+  if (imagesOnly && items.length >= 4) {
+    return (
+      <section className="bg-white" style={{ padding: '44px 0 20px' }}>
+        {has(d.title) && <div className="container"><p className="small muted" style={{ textAlign: 'center', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', margin: '0 0 20px' }}>{d.title}</p></div>}
+        <Marquee items={items} variant="partners" label={d.title || 'Partners and platforms'} />
+      </section>
+    );
+  }
   return (
     <section className="bg-white" style={{ padding: '48px 0 16px' }}>
       <div className="container cards">
-        {list(d.items).map((b, i) => (
+        {items.map((b, i) => (
           <div key={i} className="scard" style={{ display: 'flex', gap: 16, alignItems: 'center', padding: 20 }}>
-            {has(b.image) ? <img src={b.image} alt="" style={{ width: 64, height: 64, objectFit: 'contain', flex: 'none' }} /> : <span className="icon-box" style={{ width: 64, height: 64, flex: 'none' }}><Icon name="shield" size={28} /></span>}
+            {has(b.image) ? <img src={b.image} alt={b.title || ''} style={{ width: 120, height: 56, objectFit: 'contain', flex: 'none' }} /> : <span className="icon-box" style={{ width: 64, height: 64, flex: 'none' }}><Icon name="shield" size={28} /></span>}
             <div><b style={{ font: '700 17px var(--head)' }}>{b.title}</b><div className="small muted" style={{ marginTop: 4 }}>{b.subtitle}</div></div>
           </div>
         ))}

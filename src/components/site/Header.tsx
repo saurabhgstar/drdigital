@@ -1,8 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { getSettings, getDraftPaths } from '../../lib/cms';
-import MobileMenu from './MobileMenu';
-import MegaItem from './MegaItem';
+import SiteNav from './SiteNav';
 import Icon from '../../cms/Icon';
 
 export default async function Header() {
@@ -25,15 +24,10 @@ export default async function Header() {
       <header className="sitehead">
         <div className="container">
           <Link href="/" aria-label={`${site.siteName} home`}><img src={site.logo || '/logo.png'} alt={site.siteName} style={{ height: 48, width: 'auto', display: 'block' }} /></Link>
-          <MobileMenu>
-            {site.nav.filter((n) => live(n.url)).map((n) => {
-              const cols = (n.columns || []).map((c) => ({ ...c, links: (c.links || []).filter((l) => live(l.url)) })).filter((c) => c.links.length);
-              if (!cols.length) return <Link key={n.url + n.label} href={n.url} className="nav-link" style={n.highlight ? { color: 'var(--blue)', fontWeight: 700 } : undefined}>{n.label}</Link>;
-              return <MegaItem key={n.url + n.label} label={n.label} url={n.url} columns={cols} />;
-            })}
-            {az?.text && <Link className="btn btn-az mobile-only" style={{ borderRadius: 999, marginTop: 8 }} href={az.url}><Icon name="sparkle" size={16} />{az.text}</Link>}
-            {site.headerButton?.text && <Link className="btn btn-red mobile-only" style={{ borderRadius: 999, marginTop: 8, color: '#fff' }} href={site.headerButton.url}>{site.headerButton.text}</Link>}
-          </MobileMenu>
+          <SiteNav
+            items={site.nav.filter((n) => live(n.url)).map((n) => ({ label: n.label, url: n.url, columns: (n.columns || []).map((c) => ({ ...c, links: (c.links || []).filter((l) => live(l.url)) })).filter((c) => c.links.length) }))}
+            logo={site.logo || '/logo.png'} siteName={site.siteName} az={az?.text ? az : null} cta={site.headerButton?.text ? site.headerButton : null}
+            phone={site.phones[0]} email={site.emails[0]?.email} />
           <div className="head-btns">
             {az?.text && <Link className="btn btn-az" href={az.url} title={az.text}><Icon name="sparkle" size={16} /><span className="az-full">{az.text}</span><span className="az-short">{az.text.replace(/\s*website\s*/i, ' ').trim()}</span></Link>}
             {site.headerButton?.text && <Link className="btn btn-red" style={{ borderRadius: 999 }} href={site.headerButton.url}>{site.headerButton.text}</Link>}

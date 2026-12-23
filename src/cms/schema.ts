@@ -162,7 +162,7 @@ export const SECTIONS: SectionDef[] = [
     type: 'contact', label: 'Contact form + details', description: 'Proposal form (sends to Leads) with phone and email from Settings.',
     fields: [...head, T('formTitle', 'Form title'), T('buttonText', 'Button text'), T('note', 'Note under button'),
       { key: 'services', label: 'Service checkboxes', type: 'list', itemLabel: 'service', fields: [T('name', 'Service')] },
-      { key: 'formType', label: 'Enquiry type (shown in Leads)', type: 'select', options: [{ value: 'agency', label: 'Agency enquiry' }, { value: 'proposal', label: 'Proposal request' }, { value: 'marketplace', label: 'Marketplace enquiry' }, { value: 'academy', label: 'Academy / student enquiry' }, { value: 'referral', label: 'Referral partner application' }] }],
+      { key: 'formType', label: 'Enquiry type (shown in Leads)', type: 'select', options: [{ value: 'agency', label: 'Agency enquiry' }, { value: 'proposal', label: 'Proposal request' }, { value: 'marketplace', label: 'Marketplace enquiry' }, { value: 'academy', label: 'Academy / student enquiry' }, { value: 'referral', label: 'Royalty Program application' }] }],
     defaults: { formTitle: 'Request your free proposal', buttonText: 'Send My Free Proposal', note: 'Free analysis report within 24 hours. Your details are never shared.', services: [] },
   },
   {

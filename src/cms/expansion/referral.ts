@@ -1,16 +1,16 @@
 /**
- * Referral Partner Program page. Commission: 15% of the referred client's first month, then 10% every month
+ * Royalty Program page (client's name for the referral program). Commission: 15% of the referred client's first month, then 10% every month
  * while the client keeps working with Dr. Digital Ads. Open to anyone.
  * Terms below are a plain-language summary; the partner agreement sent on approval is the binding version.
  */
 const S = (type: string, data: any) => ({ type, data });
 
-export function referralPage() {
+export function royaltyPage() {
   return {
-    slug: 'referral-program', kind: 'page', title: 'Referral Partner Program', sort: 930, published: true, card: {},
-    seo: { title: 'Referral Program: Earn 15% + 10% Monthly', description: 'Refer a business to Dr. Digital Ads and earn 15% of their first month\'s fee, then 10% every month while they stay with us. Anyone can apply.', ogImage: '/og/default.png' },
+    slug: 'royalty-program', kind: 'page', title: 'Royalty Program', sort: 930, published: true, card: {},
+    seo: { title: 'Royalty Program: Earn 15% + 10% Monthly', description: 'Refer a business to Dr. Digital Ads and earn 15% of their first month\'s fee, then 10% every month while they stay with us. Anyone can apply.', ogImage: '/og/default.png' },
     sections: [
-      S('hero', { bg: 'light', eyebrow: 'Referral Partner Program', heading: 'Refer a client.', highlight: 'Earn every month they stay.',
+      S('hero', { bg: 'light', eyebrow: 'Royalty Program', heading: 'Refer a client.', highlight: 'Earn every month they stay.',
         text: 'Introduce a business to Dr. Digital Ads and earn 15% of their first month\'s fee, then 10% every month for as long as they work with us. Anyone can apply.',
         primaryText: 'Apply now →', primaryLink: '#apply',
         cardTitle: 'How you earn', bullets: [
@@ -53,7 +53,7 @@ export function referralPage() {
         '',
         'This is a summary. The full terms are set out in the partner agreement you receive when your application is approved.',
       ].join('\n') }),
-      S('faq', { bg: 'white', heading: 'Referral program FAQs', items: [
+      S('faq', { bg: 'white', heading: 'Royalty Program FAQs', items: [
         { q: 'Who can apply?', a: 'Anyone. Freelancers, consultants, agencies, existing clients and people with a business network are all welcome. There is no fee to join.' },
         { q: 'Do I need to sell or pitch our services?', a: 'No. Just make the introduction. Our team handles the consultation, proposal and onboarding.' },
         { q: 'How long do I keep earning?', a: 'You earn 15% of the first month and then 10% of every month the client keeps working with us. There is no fixed end date while the engagement is active.' },
@@ -61,8 +61,8 @@ export function referralPage() {
         { q: 'Does my referral pay more because of the commission?', a: 'No. Your referral gets our standard pricing. The commission is paid by Dr. Digital Ads.' },
         { q: 'How and when am I paid?', a: 'Commission is paid monthly, after we receive the client\'s payment for that month. Payment method and timing are set out in your partner agreement.' },
       ] }),
-      S('contact', { eyebrow: 'Apply now', heading: 'Become a referral partner', text: 'Tell us a little about yourself and the businesses you know. We reply within two business days.',
-        formTitle: 'Referral partner application', buttonText: 'Submit my application', formType: 'referral',
+      S('contact', { eyebrow: 'Apply now', heading: 'Join the Royalty Program', text: 'Tell us a little about yourself and the businesses you know. We reply within two business days.',
+        formTitle: 'Royalty Program application', buttonText: 'Submit my application', formType: 'referral',
         note: 'Free to join. Your details are only used to manage your partner account.',
         services: ['Small businesses', 'eCommerce stores', 'Startups', 'Schools & institutes', 'Doctors & clinics', 'Real estate', 'Other'].map((name) => ({ name })) }),
     ],

@@ -20,7 +20,7 @@ export default async function Leads() {
               return (
                 <tr key={l.id}>
                   <td>{new Date(l.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}{hours > 20 && hours < 24 && <span className="pill warn" style={{ marginLeft: 6 }}>Due soon</span>}</td>
-                  <td><span className={`pill ${['contact', 'proposal', 'marketplace', 'academy', 'referral'].includes(l.source) ? 'pass' : l.source === 'pdf' || l.source === 'review' ? 'warn' : 'info'}`}>{({ contact: 'Contact form', proposal: 'Proposal request', marketplace: 'Marketplace enquiry', academy: 'Academy enquiry', referral: 'Referral partner application', pdf: 'PDF download', review: 'Expert review request' } as Record<string, string>)[l.source] || 'Website analyzer'}</span></td>
+                  <td><span className={`pill ${['contact', 'proposal', 'marketplace', 'academy', 'referral'].includes(l.source) ? 'pass' : l.source === 'pdf' || l.source === 'review' ? 'warn' : 'info'}`}>{({ contact: 'Contact form', proposal: 'Proposal request', marketplace: 'Marketplace enquiry', academy: 'Academy enquiry', referral: 'Royalty Program application', pdf: 'PDF download', review: 'Expert review request' } as Record<string, string>)[l.source] || 'Website analyzer'}</span></td>
                   <td style={{ fontWeight: 600 }}>{l.name}</td>
                   <td><a href={`mailto:${l.email}`}>{l.email}</a></td>
                   <td>{l.phone ? <a href={`tel:${l.phone}`}>{l.phone}</a> : '–'}</td>

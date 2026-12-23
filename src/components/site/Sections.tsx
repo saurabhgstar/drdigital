@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { useId } from 'react';
 import Link from 'next/link';
 import Icon from '../../cms/Icon';
 import type { Section } from '../../cms/schema';
@@ -12,8 +13,8 @@ const has = (v: any) => v !== undefined && v !== null && String(v).trim() !== ''
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
 const initials = (s: string) => (s || '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 const isExt = (u: string) => /^(https?:|tel:|mailto:)/.test(u);
-function A({ href, className, style, children }: { href: string; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
-  return isExt(href) ? <a href={href} className={className} style={style}>{children}</a> : <Link href={href || '#'} className={className} style={style}>{children}</Link>;
+function A({ href, className, style, children, ...rest }: { href: string; className?: string; style?: React.CSSProperties; children: React.ReactNode; [data: `data-${string}`]: string | undefined }) {
+  return isExt(href) ? <a href={href} className={className} style={style} {...rest}>{children}</a> : <Link href={href || '#'} className={className} style={style} {...rest}>{children}</Link>;
 }
 
 const KW: [RegExp, string][] = [
@@ -317,6 +318,12 @@ function Browser({ src, alt, domain, eager }: { src: string; alt: string; domain
 
 function CaseGrid({ d }: { d: any }) {
   const items = list(d.items);
+  const uid = 'cg' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const cats = d.filters ? Array.from(new Set(items.map((c) => String(c.category || '').trim()).filter(Boolean))) : [];
+  // Category filter with no JavaScript: hidden radio buttons, and CSS that hides cards of other categories.
+  const ids = cats.map((_, i) => `#${uid}-${i + 1}`);
+  const filterCss = cats.map((c, i) => `${ids[i]}:checked~.case-grid>[data-cat]:not([data-cat="${c.replace(/"/g, '')}"]){display:none}${ids[i]}:checked~.case-grid>.wide{grid-column:auto;flex-direction:column}`).join('')
+    + [`#${uid}-0`, ...ids].map((id) => `${id}:checked~.case-tabs label[for="${id.slice(1)}"]`).join(',') + '{background:var(--ink);color:#fff;border-color:var(--ink)}';
   const card = (c: any, i: number, wide: boolean) => {
     const services = String(c.services || '').split(',').map((s: string) => s.trim()).filter(Boolean);
     const body = (
@@ -332,7 +339,8 @@ function CaseGrid({ d }: { d: any }) {
       </>
     );
     const cls = `case-card${wide ? ' wide' : ''}`;
-    return has(c.link) ? <A key={i} href={c.link} className={cls}>{body}</A> : <div key={i} className={cls}>{body}</div>;
+    const cat = String(c.category || '').trim() || undefined;
+    return has(c.link) ? <A key={i} href={c.link} className={cls} data-cat={cat}>{body}</A> : <div key={i} className={cls} data-cat={cat}>{body}</div>;
   };
   return (
     <section className={`sec ${bgc(d.bg)}`}>
@@ -340,6 +348,17 @@ function CaseGrid({ d }: { d: any }) {
         {has(d.buttonText)
           ? <div className="sec-head"><div>{has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}{has(d.heading) && <h2 className="h2">{d.heading}</h2>}{has(d.text) && <p className="lead">{d.text}</p>}</div><A href={d.buttonLink || '#'} style={{ fontWeight: 700 }}>{d.buttonText}</A></div>
           : <Head d={d} center />}
+        {cats.length > 1 && (
+          <>
+            <style>{filterCss}</style>
+            <input type="radio" name={uid} id={`${uid}-0`} className="case-radio" defaultChecked aria-label="All projects" />
+            {cats.map((c, i) => <input key={c} type="radio" name={uid} id={`${uid}-${i + 1}`} className="case-radio" aria-label={c} />)}
+            <div className="case-tabs" role="group" aria-label="Filter by industry">
+              <label htmlFor={`${uid}-0`}>All <span>{items.length}</span></label>
+              {cats.map((c, i) => <label key={c} htmlFor={`${uid}-${i + 1}`}>{c} <span>{items.filter((x) => String(x.category || '').trim() === c).length}</span></label>)}
+            </div>
+          </>
+        )}
         <div className="case-grid">
           {items.map((c, i) => card(c, i, !!d.featured && i === 0 && items.length > 1))}
         </div>
@@ -534,12 +553,14 @@ function Cta({ d }: { d: any }) {
 async function Contact({ d, ctx }: { d: any; ctx: Ctx }) {
   const { site } = await getSettings();
   const services = list(d.services).filter((s) => has(s.name));
+  const ref = d.formType === 'referral';
+  const H = ref ? 'h2' : 'h1';
   return (
-    <section className="sec bg-light" style={{ paddingTop: 72 }}>
+    <section className="sec bg-light" style={{ paddingTop: 72 }} id={ref ? 'apply' : undefined}>
       <div className="container split" style={{ alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 380px' }}>
           {has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}
-          <h1 className="h1" style={{ fontSize: 'clamp(34px,4.5vw,54px)' }}>{d.heading}</h1>
+          <H className="h1" style={{ fontSize: 'clamp(34px,4.5vw,54px)' }}>{d.heading}</H>
           {has(d.text) && <p className="lead">{d.text}</p>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 28 }}>
             {site.phones.map((p) => <a key={p.number} href={'tel:' + p.number.replace(/[^+\d]/g, '')} className="scard" style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '14px 18px', textDecoration: 'none', color: 'var(--ink)' }}><span className="icon-box" style={{ width: 44, height: 44 }}><Icon name="phone" size={20} /></span><span><span className="small muted" style={{ display: 'block' }}>Call {p.label}</span><b>{p.number}</b></span></a>)}
@@ -548,7 +569,7 @@ async function Contact({ d, ctx }: { d: any; ctx: Ctx }) {
         </div>
         <div style={{ flex: '1.3 1 520px' }}>
           {ctx.sent ? (
-            <div className="scard" style={{ padding: 40 }}><span className="icon-box" style={{ background: '#e3f5ea', color: 'var(--good)' }}><Icon name="check" /></span><h2 style={{ fontSize: 26, marginTop: 16 }}>Thank you! We have your request.</h2><p className="muted" style={{ lineHeight: 1.6 }}>A strategist will reply within one business day, and your free analysis report will reach you within 24 hours.</p></div>
+            <div className="scard" style={{ padding: 40 }}><span className="icon-box" style={{ background: '#e3f5ea', color: 'var(--good)' }}><Icon name="check" /></span><h2 style={{ fontSize: 26, marginTop: 16 }}>{ref ? 'Thank you! We have your application.' : 'Thank you! We have your request.'}</h2><p className="muted" style={{ lineHeight: 1.6 }}>{ref ? 'Our partnerships team will review it and reply within two business days with the next steps and your partner agreement.' : 'A strategist will reply within one business day, and your free analysis report will reach you within 24 hours.'}</p></div>
           ) : (
             <form action={submitContact} className="scard" style={{ padding: 36, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, boxShadow: '0 24px 50px rgba(18,27,69,.08)' }}>
               <input type="hidden" name="page" value={ctx.slug} />
@@ -557,20 +578,20 @@ async function Contact({ d, ctx }: { d: any; ctx: Ctx }) {
               <b style={{ gridColumn: '1 / -1', font: '800 24px var(--head)' }}>{d.formTitle}</b>
               {ctx.error && <p className="error-box" style={{ gridColumn: '1 / -1', margin: 0 }}>{ctx.error}</p>}
               <label className="field">Full name<input className="input" name="name" required maxLength={80} autoComplete="name" /></label>
-              <label className="field">Company<input className="input" name="company" maxLength={100} autoComplete="organization" /></label>
-              <label className="field">Work email<input className="input" type="email" name="email" required maxLength={120} autoComplete="email" /></label>
-              <label className="field">Phone<input className="input" type="tel" name="phone" maxLength={30} autoComplete="tel" /></label>
-              <label className="field">Website<input className="input" name="website" maxLength={200} placeholder="yourwebsite.com" /></label>
-              <label className="field">Monthly marketing budget<select className="input" name="budget" defaultValue=""><option value="">Select a range</option><option>Under $1,000</option><option>$1,000 – $3,000</option><option>$3,000 – $10,000</option><option>$10,000+</option></select></label>
+              <label className="field">{ref ? 'Profession or company' : 'Company'}<input className="input" name="company" maxLength={100} autoComplete="organization" placeholder={ref ? 'e.g. Freelance web designer' : undefined} /></label>
+              <label className="field">{ref ? 'Email' : 'Work email'}<input className="input" type="email" name="email" required maxLength={120} autoComplete="email" /></label>
+              <label className="field">Phone{ref && ' / WhatsApp'}<input className="input" type="tel" name="phone" required={ref} maxLength={30} autoComplete="tel" /></label>
+              <label className="field" style={ref ? { gridColumn: '1 / -1' } : undefined}>{ref ? 'Website or LinkedIn (optional)' : 'Website'}<input className="input" name="website" maxLength={200} placeholder={ref ? 'linkedin.com/in/yourname' : 'yourwebsite.com'} /></label>
+              {!ref && <label className="field">Monthly marketing budget<select className="input" name="budget" defaultValue=""><option value="">Select a range</option><option>Under $1,000</option><option>$1,000 – $3,000</option><option>$3,000 – $10,000</option><option>$10,000+</option></select></label>}
               {services.length > 0 && (
                 <fieldset style={{ gridColumn: '1 / -1', border: 0, padding: 0, margin: 0 }}>
-                  <legend style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>Services you&apos;re interested in</legend>
+                  <legend style={{ fontSize: 13, fontWeight: 600, marginBottom: 10 }}>{ref ? 'Who could you refer?' : <>Services you&apos;re interested in</>}</legend>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                     {services.map((s) => <label key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid #d5dae8', borderRadius: 999, padding: '10px 14px', fontSize: 14 }}><input type="checkbox" name="services" value={s.name} /> {s.name}</label>)}
                   </div>
                 </fieldset>
               )}
-              <label className="field" style={{ gridColumn: '1 / -1' }}>Tell us about your goals<textarea className="input" name="message" rows={4} maxLength={3000} placeholder="What would you like to achieve in the next 6–12 months?" /></label>
+              <label className="field" style={{ gridColumn: '1 / -1' }}>{ref ? 'How would you introduce clients to us?' : 'Tell us about your goals'}<textarea className="input" name="message" rows={4} maxLength={3000} placeholder={ref ? 'Tell us about your network and the kind of businesses you know.' : 'What would you like to achieve in the next 6–12 months?'} /></label>
               <button className="btn btn-red btn-lg" style={{ gridColumn: '1 / -1' }} type="submit">{d.buttonText}</button>
               {has(d.note) && <p className="small muted" style={{ gridColumn: '1 / -1', margin: 0, textAlign: 'center' }}>{d.note}</p>}
             </form>

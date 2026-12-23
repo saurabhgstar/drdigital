@@ -618,3 +618,9 @@ a.case-card:hover .case-more { color: var(--red); }
   .case-story p { font-size: 16px; }
   .case-story h2 { font-size: 24px; }
 }
+.case-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.case-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: -10px 0 34px; }
+.case-tabs label { cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: 14px; color: var(--ink); transition: background .15s, color .15s, border-color .15s; }
+.case-tabs label:hover { border-color: var(--ink); }
+.case-tabs label span { font-size: 12px; font-weight: 700; opacity: .6; }
+.case-radio:focus-visible + .case-radio, .case-radio:focus-visible ~ .case-tabs { outline: none; }

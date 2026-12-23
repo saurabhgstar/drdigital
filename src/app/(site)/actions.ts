@@ -27,8 +27,8 @@ export async function submitContact(fd: FormData) {
   const d = parsed.data;
   const services = fd.getAll('services').map(String).slice(0, 10).join(', ');
   const type = String(fd.get('formType') || 'agency');
-  const source = ({ agency: 'contact', proposal: 'proposal', marketplace: 'marketplace', academy: 'academy' } as Record<string, string>)[type] || 'contact';
-  const message = [d.company && `Company: ${d.company}`, d.budget && `Budget: ${d.budget}`, d.message].filter(Boolean).join('\n');
+  const source = ({ agency: 'contact', proposal: 'proposal', marketplace: 'marketplace', academy: 'academy', referral: 'referral' } as Record<string, string>)[type] || 'contact';
+  const message = [d.company && `${type === 'referral' ? 'Profession / company' : 'Company'}: ${d.company}`, d.budget && `Budget: ${d.budget}`, d.message].filter(Boolean).join('\n');
   await q('INSERT INTO leads (id, name, email, phone, website, source, message, service) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [newId('l_'), d.name, d.email, d.phone || null, d.website || null, source, message || null, services || null]);
   redirect(`${back}?sent=1`);
 }

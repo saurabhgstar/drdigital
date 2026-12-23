@@ -9,6 +9,7 @@ import { buildFinalPages, FINAL_PUBLISH } from '../cms/expansion/finish';
 import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
 import { SEED_POSTS } from '../cms/seedPosts';
 import { caseStudyPages, caseCards, portfolioSections } from '../cms/expansion/case-studies';
+import { referralPage } from '../cms/expansion/referral';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
 export interface PageRow {
@@ -26,7 +27,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); return migrateCaseStudies(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); return migrateCasesV2(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -45,6 +46,7 @@ async function seed() {
   await migrateLogos();
   await migrateCreativePr();
   await migrateCaseStudies();
+  await migrateCasesV2();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -344,7 +346,7 @@ async function migrateCaseStudies() {
     if (soon >= 0) {
       secs.splice(soon, 1);
       const at = Math.max(secs.findIndex((x) => x.type === 'hero') + 1, 0);
-      secs.splice(at, 0, wrap('caseGrid', { bg: 'white', eyebrow: 'Client work', heading: 'Case studies', text: 'The brief, the channels and the work we delivered for each client.', featured: true, items: caseCards() }));
+      secs.splice(at, 0, wrap('caseGrid', { bg: 'white', eyebrow: 'Client work', heading: 'Case studies', text: 'The brief, the channels and the work we delivered for each client.', featured: true, filters: true, items: caseCards() }));
       const cases = secs.find((x) => x.type === 'cases');
       if (cases) cases.data = { ...cases.data, bg: 'light', heading: 'More client results' };
       await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), hub.id]);
@@ -362,6 +364,50 @@ async function migrateCaseStudies() {
     }
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_case_studies_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Second batch of case studies, the category filter on the portfolio, and the Referral Partner Program page and links. Runs once. */
+async function migrateCasesV2() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_cases_v2'])) return;
+  const pages = [...caseStudyPages(), referralPage()];
+  for (const p of pages) {
+    if (await one('SELECT id FROM pages WHERE slug = $1', [p.slug])) continue;
+    const secs = decorate(p.slug, p.sections.map((s: any) => ({ id: newId('s_'), ...JSON.parse(JSON.stringify(s)) })));
+    await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(secs), JSON.stringify(p.seo), JSON.stringify(p.card), true, p.sort]);
+  }
+  // Grids that still list exactly the first seven case studies get the full list.
+  const first = ['safety-xpress', 'astro-nupur', 'amat', 'derma-with-me', 'kalki-fashion', 'the-mola-fashion', 'naaz-by-nazia'].map((x) => `/case-studies/${x}`);
+  for (const slug of ['portfolio', 'case-studies']) {
+    const row = await one<any>('SELECT id, sections FROM pages WHERE slug = $1', [slug]);
+    if (!row) continue;
+    const secs: any[] = j(row.sections) || [];
+    let changed = false;
+    for (const s of secs) {
+      const links = (s.type === 'caseGrid' ? s.data?.items || [] : []).map((i: any) => i.link);
+      if (links.length === first.length && links.every((l: string, i: number) => l === first[i])) {
+        s.data = { ...s.data, items: caseCards(), filters: true };
+        changed = true;
+      }
+    }
+    if (changed) await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), row.id]);
+  }
+  // Header (About menu) and footer (Company column) links to the referral program.
+  const siteRow = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (siteRow) {
+    const site = j(siteRow.value);
+    const link = { label: 'Referral Program', url: '/referral-program' };
+    const about = (site.nav || []).find((n: any) => n.url === '/about');
+    const col = about?.columns?.[0];
+    if (col && !col.links.some((l: any) => l.url === link.url)) col.links.push(link);
+    const company = (site.footerColumns || []).find((c: any) => c.title === 'Company');
+    if (company && !company.links.some((l: any) => l.url === link.url)) {
+      const at = company.links.findIndex((l: any) => l.url === '/contact');
+      company.links.splice(at >= 0 ? at : company.links.length, 0, link);
+    }
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

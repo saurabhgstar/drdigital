@@ -4,7 +4,7 @@
  * No performance numbers are invented: the "results" list stays empty until real, client-approved figures are added in the admin.
  */
 
-type Svc = 'web' | 'maint' | 'seo' | 'smo' | 'gads' | 'meta' | 'brand' | 'content';
+type Svc = 'web' | 'maint' | 'seo' | 'smo' | 'gads' | 'meta' | 'brand' | 'content' | 'track' | 'lead' | 'sales';
 
 const SVC: Record<Svc, { name: string; url: string; icon: string }> = {
   web: { name: 'Website Design & Development', url: '/services/website-development', icon: 'monitor' },
@@ -15,11 +15,14 @@ const SVC: Record<Svc, { name: string; url: string; icon: string }> = {
   meta: { name: 'Meta Ads', url: '/services/meta-ads', icon: 'trend' },
   brand: { name: 'Branding', url: '/services/logo-brand-identity', icon: 'sparkle' },
   content: { name: 'Content Creation', url: '/services/content-marketing', icon: 'pen' },
+  track: { name: 'Conversion Tracking', url: '/services/conversion-tracking', icon: 'eye' },
+  lead: { name: 'Lead Generation', url: '/services/lead-generation', icon: 'phone' },
+  sales: { name: 'Sales Growth', url: '/services/ecommerce-marketing', icon: 'cart' },
 };
 
 export interface CaseStudy {
   slug: string; name: string; short?: string; url: string; domain: string;
-  industry: string; location: string; platform?: string;
+  industry: string; location: string; platform?: string; category: string;
   services: Svc[];
   headline: string; summary: string; about: string; brief: string;
   work: { svc: Svc; title?: string; text: string }[];
@@ -27,7 +30,7 @@ export interface CaseStudy {
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
-    slug: 'safety-xpress', name: 'Safety Xpress', url: 'https://safetyxpress.com.au/', domain: 'safetyxpress.com.au',
+    slug: 'safety-xpress', category: 'eCommerce', name: 'Safety Xpress', url: 'https://safetyxpress.com.au/', domain: 'safetyxpress.com.au',
     industry: 'Workplace safety equipment · eCommerce', location: 'Australia', platform: 'BigCommerce',
     services: ['seo', 'smo', 'gads', 'meta'],
     headline: 'Safety Xpress: search, social and paid ads for an Australian safety equipment store',
@@ -42,7 +45,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'astro-nupur', name: 'Astro Nupur', url: 'https://www.astronupur.com/', domain: 'astronupur.com',
+    slug: 'astro-nupur', category: 'Services', name: 'Astro Nupur', url: 'https://www.astronupur.com/', domain: 'astronupur.com',
     industry: 'Astrology consultations', location: 'New Delhi, India · clients worldwide', platform: 'WordPress',
     services: ['brand', 'web', 'seo', 'smo', 'gads', 'meta'],
     headline: 'Astro Nupur: brand, website and growth marketing for an astrology practice',
@@ -59,7 +62,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'amat', name: 'Austin Medical Assistant Training (AMAT)', short: 'AMAT Healthcare Institute', url: 'https://amat.edu/', domain: 'amat.edu',
+    slug: 'amat', category: 'Education', name: 'Austin Medical Assistant Training (AMAT)', short: 'AMAT Healthcare Institute', url: 'https://amat.edu/', domain: 'amat.edu',
     industry: 'Healthcare career education', location: 'Forest Hills, Queens, New York, USA', platform: 'WordPress',
     services: ['brand', 'web', 'seo', 'smo', 'gads', 'meta'],
     headline: 'AMAT: website, branding and enrolment marketing for a New York healthcare school',
@@ -76,7 +79,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'derma-with-me', name: 'DermaWithMe', url: 'https://dermawithme.com/', domain: 'dermawithme.com',
+    slug: 'derma-with-me', category: 'Services', name: 'DermaWithMe', url: 'https://dermawithme.com/', domain: 'dermawithme.com',
     industry: 'Dermatology & aesthetics clinic', location: 'Clinic and online consultations', platform: 'WordPress',
     services: ['web', 'content', 'smo'],
     headline: 'DermaWithMe: website, content and social media for a skin and hair clinic',
@@ -90,7 +93,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'kalki-fashion', name: 'KALKI Fashion', url: 'https://www.kalkifashion.com/', domain: 'kalkifashion.com',
+    slug: 'kalki-fashion', category: 'eCommerce', name: 'KALKI Fashion', url: 'https://www.kalkifashion.com/', domain: 'kalkifashion.com',
     industry: 'Luxury Indian ethnic wear', location: 'India · ships worldwide', platform: 'Shopify',
     services: ['brand'],
     headline: 'KALKI Fashion: branding support for a luxury Indian ethnic wear label',
@@ -103,7 +106,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'the-mola-fashion', name: 'The Mola Fashion', url: 'https://themolafashion.com/', domain: 'themolafashion.com',
+    slug: 'the-mola-fashion', category: 'eCommerce', name: 'The Mola Fashion', url: 'https://themolafashion.com/', domain: 'themolafashion.com',
     industry: 'Indian occasion & festive wear · eCommerce', location: 'USA, UK, UAE and India', platform: 'Shopify',
     services: ['maint', 'seo', 'smo', 'gads', 'meta', 'brand'],
     headline: 'The Mola: store care, SEO, social and ads for a California-designed fashion label',
@@ -120,7 +123,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
   },
   {
-    slug: 'naaz-by-nazia', name: 'Naaz By Nazia', url: 'https://naazbynazia.com/', domain: 'naazbynazia.com',
+    slug: 'naaz-by-nazia', category: 'eCommerce', name: 'Naaz By Nazia', url: 'https://naazbynazia.com/', domain: 'naazbynazia.com',
     industry: 'Pakistani designer wear boutique · eCommerce', location: 'Upland, California · USA & Canada', platform: 'Shopify',
     services: ['maint', 'seo', 'smo', 'gads', 'meta', 'brand'],
     headline: 'Naaz By Nazia: store care, SEO, social and ads for a Pakistani designer wear boutique',
@@ -138,7 +141,138 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
 ];
 
-export const caseUrl = (c: CaseStudy) => `/case-studies/${c.slug}`;
+const FULL: Svc[] = ['gads', 'meta', 'track', 'seo', 'smo', 'brand', 'lead', 'sales'];
+
+/** Second batch of clients (added Dec 2026). */
+CASE_STUDIES.push(
+  {
+    slug: 'gempundit', category: 'eCommerce', name: 'GemPundit', url: 'https://www.gempundit.com/', domain: 'gempundit.com',
+    industry: 'Gemstones & jewellery · eCommerce', location: 'India, USA & UK · ships worldwide',
+    services: FULL,
+    headline: 'GemPundit: full-funnel growth marketing for an online gemstone and jewellery brand',
+    summary: 'Google & Meta Ads, tracking, SEO, social media, branding, lead generation and sales growth for an international gemstone and jewellery store.',
+    about: 'GemPundit sells natural loose gemstones and gemstone jewellery online, from precious and semi-precious stones to rings, pendants and custom designs. It lists offices in India, the USA, the UK and Germany, sells in many currencies, and offers lab-certified stones, gemstone recommendations and astrologer consultations.',
+    brief: 'Buyers research carefully before a high-value purchase, the catalogue is huge and customers are spread across several countries. The brand needed tracking that shows which channels really drive sales, search visibility for gemstone questions, and campaigns that turn research into enquiries and orders.',
+    work: [
+      { svc: 'gads', text: 'Search and Shopping campaigns for gemstone and jewellery searches in key markets, with budget weighted toward high-intent queries.' },
+      { svc: 'meta', text: 'Facebook and Instagram campaigns for collections and custom jewellery, plus remarketing to shoppers who viewed stones.' },
+      { svc: 'track', text: 'Conversion tracking for orders, enquiries, calls and WhatsApp clicks, so every channel is measured against real sales.' },
+      { svc: 'seo', text: 'Category, gemstone and buying-guide pages optimised for the questions people search before they buy a stone.' },
+      { svc: 'smo', text: 'Social content that shows stones, finished jewellery and customer stories across the brand\'s channels.' },
+      { svc: 'brand', text: 'Brand and creative support that keeps ads, social posts and landing pages consistent.' },
+      { svc: 'lead', text: 'Enquiry funnels for gemstone recommendations, consultations and custom designs, with fast follow-up.' },
+      { svc: 'sales', text: 'Campaigns, landing pages and offers reviewed against order and revenue data, not just clicks.' },
+    ],
+  },
+  {
+    slug: 'gemsroot', category: 'eCommerce', name: 'GemsRoot', url: 'https://www.gemsroot.com/', domain: 'gemsroot.com',
+    industry: 'Gemstones & astrology services · eCommerce', location: 'Gurgaon, India · ships worldwide', platform: 'Shopify',
+    services: FULL,
+    headline: 'GemsRoot: ads, tracking, SEO and social for a certified gemstone store',
+    summary: 'Google & Meta Ads, tracking, SEO, social media, branding, lead generation and sales growth for a Gurgaon-based gemstone and astrology brand.',
+    about: 'GemsRoot sells certified natural gemstones, including the nine Navratnas, and gemstone jewellery online, alongside paid astrology and tarot consultations and a free gem recommendation tool. It is based in Gurgaon and ships worldwide.',
+    brief: 'The brand sells both products and consultations, so it needed campaigns for each, tracking that ties orders and bookings back to their source, and search visibility for gemstone, birthstone and zodiac queries.',
+    work: [
+      { svc: 'gads', text: 'Search and Shopping campaigns for individual gemstones and jewellery, plus campaigns for paid consultations.' },
+      { svc: 'meta', text: 'Facebook and Instagram campaigns for gemstone collections, consultations and the free recommendation tool, with remarketing.' },
+      { svc: 'track', text: 'Tracking for orders, consultation bookings, recommendation-form leads, calls and WhatsApp chats.' },
+      { svc: 'seo', text: 'Collection, gemstone and zodiac pages plus guides, optimised for how people search for the right stone.' },
+      { svc: 'smo', text: 'Social content featuring stones, certificates, customer reviews and expert videos.' },
+      { svc: 'brand', text: 'Consistent brand creative across the store, social channels and ads.' },
+      { svc: 'lead', text: 'Lead funnels from the gem recommendation form and consultation pages, ready for quick follow-up.' },
+      { svc: 'sales', text: 'Regular reviews of campaigns, landing pages and offers against orders and revenue.' },
+    ],
+  },
+  {
+    slug: 'icfm-india', category: 'Education', name: 'ICFM India', url: 'https://www.icfmindia.com/', domain: 'icfmindia.com',
+    industry: 'Stock market education', location: 'Laxmi Nagar, Delhi · centres across India',
+    services: ['gads', 'meta', 'track', 'seo', 'smo', 'brand', 'lead'],
+    headline: 'ICFM India: lead generation and brand marketing for a stock market training institute',
+    summary: 'Google & Meta Ads, tracking, SEO, social media, branding and lead generation for a Delhi stock market training institute.',
+    about: 'ICFM (Institute of Career in Financial Market) is a stock market training institute with its main campus in Laxmi Nagar, Delhi and franchise centres in other cities. It offers certified, certificate and short-term courses in trading, technical analysis, derivatives and algo trading, in classroom, live online, recorded and hybrid formats.',
+    brief: 'A wide course range and both classroom and online formats meant the institute needed steady, trackable enquiries for each course, local visibility for its campus, and one consistent brand across ads and social channels. Financial education ads also have to follow platform policies, so the messaging must stay accurate.',
+    work: [
+      { svc: 'gads', text: 'Search campaigns by course and format, from trading courses to NISM preparation, plus local campaigns for the Delhi campus.' },
+      { svc: 'meta', text: 'Facebook and Instagram lead campaigns for courses, batches and free sessions, written to stay within ad policies.' },
+      { svc: 'track', text: 'Tracking for enquiry forms, calls and WhatsApp clicks, split by course so budget follows the best-performing programs.' },
+      { svc: 'seo', text: 'Course pages, location pages and regular market articles built around what aspiring traders search.' },
+      { svc: 'smo', text: 'Social content with market explainers, student stories and batch announcements.' },
+      { svc: 'brand', text: 'A consistent look across ads, social posts and landing pages.' },
+      { svc: 'lead', text: 'Enquiry funnels by course, with leads passed quickly to the admissions team.' },
+    ],
+  },
+  {
+    slug: 'masterclass-space', category: 'Education', name: 'Masterclass Space', url: 'https://www.masterclassspace.com/', domain: 'masterclassspace.com',
+    industry: 'Admissions consulting & test prep', location: 'Gurugram, India & Singapore · families worldwide', platform: 'WordPress',
+    services: ['gads', 'meta', 'track', 'seo', 'smo', 'brand', 'lead'],
+    headline: 'Masterclass Space: qualified consultation leads for a global admissions consultancy',
+    summary: 'Google & Meta Ads, tracking, SEO, social media, branding and lead generation for an admissions consulting and test-prep company.',
+    about: 'Masterclass Space is an admissions consulting and test preparation company for students targeting selective universities, mainly in the US and UK. It has offices in Gurugram and Singapore, runs sessions online, and offers SAT, ACT and AP prep, university admission tests and an AI profile evaluation tool.',
+    brief: 'Parents research admissions consultants for months before booking, so the company needed visibility for admissions and test-prep searches, content that builds trust, and lead campaigns that bring in qualified consultation requests from families in India and abroad.',
+    work: [
+      { svc: 'gads', text: 'Search campaigns for admissions consulting, SAT, ACT, AP and university test prep, targeted by country.' },
+      { svc: 'meta', text: 'Facebook and Instagram campaigns aimed at parents of high-school students, promoting free consultations and guides.' },
+      { svc: 'track', text: 'Tracking for consultation bookings, guide downloads and AI-tool sign-ups, so each lead source is clear.' },
+      { svc: 'seo', text: 'Service pages and in-depth articles on admissions and exams, written for the questions families search.' },
+      { svc: 'smo', text: 'Social content with admissions tips, student journeys and media appearances.' },
+      { svc: 'brand', text: 'A premium, consistent brand across the website, social channels and ads.' },
+      { svc: 'lead', text: 'Consultation funnels that qualify families by grade, target country and service before the first call.' },
+    ],
+  },
+  {
+    slug: 'conduct-exam', category: 'SaaS', name: 'ConductExam', url: 'https://www.conductexam.in/', domain: 'conductexam.in',
+    industry: 'Online exam software · B2B SaaS', location: 'Rajkot & New Delhi, India · clients worldwide',
+    services: ['gads', 'meta', 'track', 'seo', 'smo', 'lead'],
+    headline: 'ConductExam: demo-focused B2B marketing for online exam software',
+    summary: 'Google & Meta Ads, tracking, SEO, social media and lead generation for an online exam and AI proctoring platform.',
+    about: 'ConductExam is online exam software from Conduct Exam Technologies LLP, with offices in Rajkot and New Delhi. It supports remote web exams, centre-based CBT and offline LAN exams, mobile apps, AI proctoring, question banks and automated results for schools, coaching institutes, universities, government bodies and recruiters.',
+    brief: 'B2B buyers compare several platforms before booking a demo, so the company needed visibility for exam-software searches, demo-request campaigns aimed at institutions and recruiters, and tracking that shows which channels bring qualified demos.',
+    work: [
+      { svc: 'gads', text: 'Search campaigns for online exam software, CBT, offline exam and proctoring searches, by audience: schools, coaching, universities and hiring teams.' },
+      { svc: 'meta', text: 'Facebook and Instagram campaigns for institute owners and administrators, plus remarketing to site visitors.' },
+      { svc: 'track', text: 'Tracking for demo requests, brochure downloads, calls and WhatsApp enquiries.' },
+      { svc: 'seo', text: 'Product, solution and feature pages plus guides, optimised for exam-software buying searches.' },
+      { svc: 'smo', text: 'LinkedIn, Facebook, Instagram and YouTube content with product features, use cases and client stories.' },
+      { svc: 'lead', text: 'Demo-request funnels that capture organisation type and exam volume, so sales can prioritise.' },
+    ],
+  },
+  {
+    slug: 'intaglio-solutions', category: 'Education', name: 'Intaglio Solutions', url: 'https://intaglio-solutions.com/', domain: 'intaglio-solutions.com',
+    industry: 'IT certification training', location: 'Vikas Puri, New Delhi, India',
+    services: ['gads', 'meta', 'track', 'seo', 'smo', 'lead'],
+    headline: 'Intaglio Solutions: course-level lead generation for an IT certification institute',
+    summary: 'Google & Meta Ads, tracking, SEO, social media and lead generation for a Delhi IT training and certification institute.',
+    about: 'Intaglio Solutions is a Delhi-based IT training company founded in 2005. It trains and prepares students for certifications such as Red Hat (RHCSA, RHCE, OpenShift), AWS, Microsoft Azure, Google Cloud, Terraform and DevOps, in classroom, online and app-based formats.',
+    brief: 'Students compare institutes on course, price and placement support, so the institute needed visibility for each certification in search, enquiry campaigns by course, and tracking that shows which courses and channels bring enrolments.',
+    work: [
+      { svc: 'gads', text: 'Search campaigns for each certification, such as RHCSA, RHCE, AWS and Azure training in Delhi and online.' },
+      { svc: 'meta', text: 'Facebook and Instagram lead campaigns for new batches and demo classes.' },
+      { svc: 'track', text: 'Tracking for enquiry forms, calls and WhatsApp clicks, split by course.' },
+      { svc: 'seo', text: 'Course pages and local pages optimised for certification-training searches in Delhi.' },
+      { svc: 'smo', text: 'Social content with batch updates, certification results and student stories.' },
+      { svc: 'lead', text: 'Enquiry funnels by course, with quick hand-off to counsellors.' },
+    ],
+  },
+  {
+    slug: 'visaskart', category: 'Services', name: 'VisasKart', url: 'https://www.visaskart.com/', domain: 'visaskart.com',
+    industry: 'Visa & immigration consultancy', location: 'Delhi, India', platform: 'WordPress',
+    services: ['gads', 'meta', 'track', 'seo', 'smo', 'lead'],
+    headline: 'VisasKart: destination-by-destination lead generation for a visa consultancy',
+    summary: 'Google & Meta Ads, tracking, SEO, social media and lead generation for a Delhi visa and immigration consultancy.',
+    about: 'VisasKart is a Delhi-based visa and immigration consultancy. It handles tourist, business, visit and education visas for destinations such as the US, UK, UAE, Canada, Australia and Europe, plus Canada and Australia PR, test preparation, travel insurance and forex.',
+    brief: 'Visa enquiries are urgent and destination-specific, so the consultancy needed visibility for country-by-country visa searches, call and form-based lead campaigns, and tracking that shows which destinations and channels bring enquiries.',
+    work: [
+      { svc: 'gads', text: 'Search campaigns by destination and visa type, from Dubai tourist visas to US and Canada visas.' },
+      { svc: 'meta', text: 'Facebook and Instagram lead campaigns for popular destinations and seasonal travel.' },
+      { svc: 'track', text: 'Tracking for callback requests, calls and WhatsApp chats, split by destination.' },
+      { svc: 'seo', text: 'Destination and visa-type pages plus guides that answer common visa questions.' },
+      { svc: 'smo', text: 'Social content with visa updates, travel tips and customer stories.' },
+      { svc: 'lead', text: 'Lead funnels that capture destination, visa type and travel date for faster follow-up.' },
+    ],
+  },
+);
+
+export const caseUrl =(c: CaseStudy) => `/case-studies/${c.slug}`;
 export const caseImage = (c: CaseStudy) => `/case-studies/${c.slug}.webp`;
 export const caseThumb = (c: CaseStudy) => `/case-studies/${c.slug}-thumb.webp`;
 export const caseServiceNames = (c: CaseStudy) => c.services.map((s) => SVC[s].name);
@@ -147,14 +281,14 @@ export const caseServiceNames = (c: CaseStudy) => c.services.map((s) => SVC[s].n
 export function caseCards(exclude?: string, limit?: number) {
   const rows = CASE_STUDIES.filter((c) => c.slug !== exclude).map((c) => ({
     image: caseThumb(c), name: c.name, industry: c.industry, location: c.location, domain: c.domain,
-    services: caseServiceNames(c).join(', '), summary: c.summary, link: caseUrl(c),
+    services: caseServiceNames(c).join(', '), summary: c.summary, link: caseUrl(c), category: c.category,
   }));
   return limit ? rows.slice(0, limit) : rows;
 }
 
 const S = (type: string, data: any) => ({ type, data });
 
-const LOWER: Record<Svc, string> = { web: 'web design and development', maint: 'website maintenance', seo: 'SEO', smo: 'social media', gads: 'Google Ads', meta: 'Meta Ads', brand: 'branding', content: 'content creation' };
+const LOWER: Record<Svc, string> = { web: 'web design and development', maint: 'website maintenance', seo: 'SEO', smo: 'social media', gads: 'Google Ads', meta: 'Meta Ads', brand: 'branding', content: 'content creation', track: 'conversion tracking', lead: 'lead generation', sales: 'sales growth' };
 function channelList(c: CaseStudy) {
   const names = c.services.map((s) => LOWER[s]);
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
@@ -177,7 +311,7 @@ export function caseStudyPage(c: CaseStudy, sort: number) {
       S('caseOverview', { bg: 'white', client: c.name, industry: c.industry, location: c.location, platform: c.platform || '', website: c.url,
         services: c.services.map((s) => ({ name: SVC[s].name, link: SVC[s].url })),
         aboutHeading: 'About the client', about: c.about, briefHeading: 'The brief', brief: c.brief, results: [] }),
-      S('cards', { bg: 'light', eyebrow: 'What we did', heading: c.work.length > 1 ? 'The work, channel by channel' : 'The work', columns: c.work.length % 3 === 0 ? '3' : '2', numbered: false,
+      S('cards', { bg: 'light', eyebrow: 'What we did', heading: c.work.length > 1 ? 'The work, channel by channel' : 'The work', columns: c.work.length >= 7 ? '4' : c.work.length % 3 === 0 ? '3' : '2', numbered: false,
         items: c.work.map((w) => ({ icon: SVC[w.svc].icon, title: w.title || SVC[w.svc].name, text: w.text })) }),
       S('steps', { bg: 'white', eyebrow: 'How we worked', heading: 'Our approach', items: [
         { title: 'Audit', text: 'We reviewed the brand, website, competitors and existing marketing to find the biggest gaps and quickest wins.' },
@@ -196,7 +330,7 @@ export const caseStudyPages = () => CASE_STUDIES.map((c, i) => caseStudyPage(c, 
 export function portfolioSections(quotes: any[]) {
   return [
     S('hero', { bg: 'light', eyebrow: 'Portfolio & case studies', heading: 'Our work, client by client', text: 'Websites, SEO, social media, ads and branding for brands in Australia, the USA and India. Open any project to see the brief and the work we delivered.', badges: [], cardStats: [], bullets: [] }),
-    S('caseGrid', { bg: 'white', eyebrow: 'Case studies', heading: 'Featured projects', text: '', featured: true, items: caseCards() }),
+    S('caseGrid', { bg: 'white', eyebrow: 'Case studies', heading: 'Featured projects', text: '', featured: true, filters: true, items: caseCards() }),
     ...(quotes.length ? [S('testimonials', { bg: 'light', heading: 'What our clients say', items: quotes })] : []),
     S('cta', { style: 'blue', heading: 'Want to be our next case study?', text: 'Get a free proposal and analysis report within 24 hours.', buttonText: 'Get My Free Proposal →', buttonLink: '/contact' }),
   ];

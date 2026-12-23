@@ -103,8 +103,8 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     type: 'caseGrid', label: 'Case study cards (portfolio)', description: 'Website screenshot cards with client, industry, services and a link to the case study.',
-    fields: [...head, { key: 'featured', label: 'Show the first card large', type: 'toggle' }, T('buttonText', 'Link text (top right)'), URL_('buttonLink', 'Link'),
-      { key: 'items', label: 'Case studies', type: 'list', itemLabel: 'case study', fields: [IMG('image', 'Website screenshot (16:9)'), T('name', 'Client name'), T('industry', 'Industry'), T('location', 'Location / market'), T('domain', 'Website address shown on the card'), T('services', 'Services (comma separated)'), TA('summary', 'Short summary'), URL_('link', 'Case study link')] }, BG],
+    fields: [...head, { key: 'featured', label: 'Show the first card large', type: 'toggle' }, { key: 'filters', label: 'Show category filter buttons', type: 'toggle' }, T('buttonText', 'Link text (top right)'), URL_('buttonLink', 'Link'),
+      { key: 'items', label: 'Case studies', type: 'list', itemLabel: 'case study', fields: [IMG('image', 'Website screenshot (16:9)'), T('name', 'Client name'), T('industry', 'Industry'), T('location', 'Location / market'), T('domain', 'Website address shown on the card'), T('services', 'Services (comma separated)'), T('category', 'Category for the filter (e.g. eCommerce)'), TA('summary', 'Short summary'), URL_('link', 'Case study link')] }, BG],
     defaults: { bg: 'white', featured: false, items: [] },
   },
   {
@@ -162,7 +162,7 @@ export const SECTIONS: SectionDef[] = [
     type: 'contact', label: 'Contact form + details', description: 'Proposal form (sends to Leads) with phone and email from Settings.',
     fields: [...head, T('formTitle', 'Form title'), T('buttonText', 'Button text'), T('note', 'Note under button'),
       { key: 'services', label: 'Service checkboxes', type: 'list', itemLabel: 'service', fields: [T('name', 'Service')] },
-      { key: 'formType', label: 'Enquiry type (shown in Leads)', type: 'select', options: [{ value: 'agency', label: 'Agency enquiry' }, { value: 'proposal', label: 'Proposal request' }, { value: 'marketplace', label: 'Marketplace enquiry' }, { value: 'academy', label: 'Academy / student enquiry' }] }],
+      { key: 'formType', label: 'Enquiry type (shown in Leads)', type: 'select', options: [{ value: 'agency', label: 'Agency enquiry' }, { value: 'proposal', label: 'Proposal request' }, { value: 'marketplace', label: 'Marketplace enquiry' }, { value: 'academy', label: 'Academy / student enquiry' }, { value: 'referral', label: 'Referral partner application' }] }],
     defaults: { formTitle: 'Request your free proposal', buttonText: 'Send My Free Proposal', note: 'Free analysis report within 24 hours. Your details are never shared.', services: [] },
   },
   {

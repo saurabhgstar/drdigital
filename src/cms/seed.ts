@@ -12,7 +12,7 @@ export const SEED_SITE: SiteSettings = {
   emails: [{ label: 'Support', email: 'support@drdigitalads.com' }],
   offices: [
     { label: 'United States', city: 'Wilmington, Delaware', address: '2604 Whittier Place, Wilmington, Delaware 19808', phone: '+1 302-520-2346' },
-    { label: 'India', city: 'Noida, Uttar Pradesh', address: '111, F Block, Sector 8, Noida, Uttar Pradesh 201301', phone: '+91 92123 89139' },
+    { label: 'India', city: 'Noida, Uttar Pradesh', address: '111, F Block, Sector 8, Noida, Uttar Pradesh 201301', phone: '+91 84470 43235' },
   ],
   socials: [
     { name: 'Facebook', url: 'https://facebook.com/drdigitalads' },
@@ -43,7 +43,9 @@ export const SEED_SITE: SiteSettings = {
       { label: 'Contact', url: '/contact' }, { label: 'Free Website Analyzer', url: '/seo-analyzer' }, { label: 'Client login', url: '/login' },
     ] },
   ],
-  copyright: '© {year} Dr. Digital Ads. All rights reserved.',
+  copyright: '© {year} Dr. Digital Ads, a Gstar Infotech company. All rights reserved.',
+  parentCompany: { name: 'Gstar Infotech', url: 'https://gstarinfotech.com/' },
+  whatsapp: { number: '+91-922-032-6611', label: 'Chat on WhatsApp', message: 'Hi Gstar Infotech, I found you on the Dr. Digital Ads website and would like to know more.' },
 };
 
 export const SEED_SEO: SeoSettings = {

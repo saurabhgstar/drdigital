@@ -26,6 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     '@context': 'https://schema.org', '@type': seo.orgType || 'Organization', name: site.siteName, url: seo.siteUrl, logo: absUrl(seo.siteUrl, site.logo),
     telephone: site.phones[0]?.number, email: site.emails[0]?.email, sameAs: site.socials.map((s) => s.url),
     address: site.offices.map((o) => ({ '@type': 'PostalAddress', streetAddress: o.address })),
+    ...(site.parentCompany?.name ? { parentOrganization: { '@type': 'Organization', name: site.parentCompany.name, url: site.parentCompany.url || undefined } } : {}),
   };
   return (
     <html lang="en">

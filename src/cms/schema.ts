@@ -216,6 +216,8 @@ export interface SiteSettings {
   footerAbout: string;
   footerColumns: { title: string; links: { label: string; url: string }[] }[];
   copyright: string;
+  parentCompany?: { name: string; url: string };
+  whatsapp?: { number: string; message: string; label: string };
 }
 
 export interface SeoSettings {
@@ -258,6 +260,11 @@ export const SITE_FIELDS: Field[] = [
   { key: 'footerColumns', label: 'Footer link columns', type: 'list', itemLabel: 'column', fields: [{ key: 'title', label: 'Column title', type: 'text' }, { key: 'links', label: 'Links', type: 'list', itemLabel: 'link', fields: [{ key: 'label', label: 'Text', type: 'text' }, { key: 'url', label: 'Link', type: 'url' }] }] },
   { key: 'socials', label: 'Social profiles', type: 'list', itemLabel: 'profile', fields: [{ key: 'name', label: 'Name (Facebook, Instagram, LinkedIn, YouTube, X…)', type: 'text' }, { key: 'url', label: 'Profile link', type: 'url' }] },
   { key: 'copyright', label: 'Copyright line ({year} = current year)', type: 'text' },
+  { key: 'parentCompany.name', label: 'Parent company name (linked in the copyright line)', type: 'text' },
+  { key: 'parentCompany.url', label: 'Parent company website', type: 'url' },
+  { key: 'whatsapp.number', label: 'WhatsApp button number (with country code, clear to hide)', type: 'text' },
+  { key: 'whatsapp.label', label: 'WhatsApp button label', type: 'text' },
+  { key: 'whatsapp.message', label: 'WhatsApp pre-filled message', type: 'text' },
 ] as Field[];
 
 export const SEO_FIELDS: Field[] = [

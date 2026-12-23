@@ -27,7 +27,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); return migrateRoyalty(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); return migrateGstar(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -49,6 +49,7 @@ async function seed() {
   await migrateCasesV2();
   await migratePhones();
   await migrateRoyalty();
+  await migrateGstar();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -412,6 +413,22 @@ async function migrateCasesV2() {
   await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
+/** Gstar Infotech as parent company: linked copyright line, Gstar WhatsApp button, and the Noida office number. Runs once. */
+async function migrateGstar() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_gstar_v1'])) return;
+  const row = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (row) {
+    const site = j(row.value);
+    const india = (site.offices || []).find((o: any) => /india/i.test(o.label || ''));
+    if (india) india.phone = '+91 84470 43235';
+    if (!site.copyright || /^© \{year\} Dr\. Digital Ads\. All rights reserved\.$/.test(site.copyright)) site.copyright = '© {year} Dr. Digital Ads, a Gstar Infotech company. All rights reserved.';
+    if (!site.parentCompany) site.parentCompany = { name: 'Gstar Infotech', url: 'https://gstarinfotech.com/' };
+    if (!site.whatsapp) site.whatsapp = { number: '+91-922-032-6611', label: 'Chat on WhatsApp', message: 'Hi Gstar Infotech, I found you on the Dr. Digital Ads website and would like to know more.' };
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_gstar_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
 /** The referral program is called the Royalty Program: new slug and wording, old URL redirects. Runs once. */
 const ROYALTY_SWAPS: [string, string][] = [
   ['Referral Partner Program', 'Royalty Program'], ['Referral program FAQs', 'Royalty Program FAQs'], ['Become a referral partner', 'Join the Royalty Program'],
@@ -437,7 +454,6 @@ async function migrateRoyalty() {
 /** Sitewide phone numbers: USA +1 302-520-2346 and India +91 92123 89139 everywhere (settings, pages, posts). Runs once. */
 const PHONE_SWAPS: [RegExp, string][] = [
   [/\+1[ -]?213[ .-]?761[ .-]?1446/g, '+1 302-520-2346'], [/\+?12137611446/g, '+13025202346'], [/\(?213\)?[ .-]?761[ .-]?1446/g, '302-520-2346'],
-  [/\+91[ -]?84470[ .-]?43235/g, '+91 92123 89139'], [/\+?918447043235/g, '+919212389139'], [/84470[ .-]?43235/g, '92123 89139'],
 ];
 const swapPhones = (t: string) => PHONE_SWAPS.reduce((acc, [re, to]) => acc.replace(re, to), t);
 async function migratePhones() {

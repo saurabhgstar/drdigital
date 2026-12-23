@@ -3,6 +3,7 @@
  * plus the header mega menu and footer. Pages the plan says need verified details are created as drafts.
  */
 import { SERVICES, SERVICE_GROUPS, type SvcRow } from './services';
+import { PILLAR_CHILDREN, VIDEO_SLUGS, VIDEO_STEPS } from './creative-pr';
 import { buildFinalPages, FINAL_PUBLISH } from './finish';
 import { MARKETPLACE, MARKETPLACE_STEPS, INDUSTRIES, ACADEMY } from './verticals';
 
@@ -33,7 +34,9 @@ function servicePage(s: SvcRow, opts: { base: 'services' | 'marketplace'; steps:
     sections: [
       hero(opts.eyebrow, s.h1, s.sub, { bullets: inc.slice(0, 4).map((i) => ({ text: i.title })), primaryLink: opts.contact }),
       S('cards', { bg: 'white', eyebrow: "What's included", heading: `What our ${s.name.replace(/ Services$/, '')} service includes`, columns: inc.length > 4 ? '3' : '2', numbered: false, items: inc.map((i) => ({ icon: 'check', ...i })) }),
-      S('steps', { bg: 'light', eyebrow: 'How we work', heading: 'A clear, transparent process', items: opts.steps.map(([title, text]) => ({ title, text })) }),
+      ...(opts.base === 'services' && PILLAR_CHILDREN[s.slug] ? [S('links', { bg: 'light', eyebrow: 'Explore', heading: `All ${s.name.replace(/ Services$/, '').replace(/^Creative Design$/, 'creative design').replace(/^PR & Media Marketing$/, 'PR & media')} services`, columns: '3',
+        items: PILLAR_CHILDREN[s.slug].map((c) => SERVICES.find((x) => x.slug === c)).filter(Boolean).map((x) => link(x!.name, svcUrl(x!), first(x!.sub), x!.icon)) })] : []),
+      S('steps', { bg: opts.base === 'services' && PILLAR_CHILDREN[s.slug] ? 'white' : 'light', eyebrow: 'How we work', heading: 'A clear, transparent process', items: opts.steps.map(([title, text]) => ({ title, text })) }),
       S('faq', { bg: 'white', heading: `${s.name.replace(/ Services$/, '')} FAQs`, items: [...s.faqs, ['When will I get my analysis report?', 'You get a free analysis report within 24 hours of your enquiry, followed by a tailored proposal.']].map(([q, a]) => ({ q, a })) }),
       S('links', { bg: 'light', heading: 'Related services', columns: '3', items: opts.related.filter((r) => r.slug !== s.slug).slice(0, 6).map((r) => link(r.name, url(r), first(r.sub), r.icon)) }),
       cta(`Ready to get started with ${s.name.replace(/ Services$/, '')}?`, 'Tell us about your goals and get a free, no-obligation proposal. No hidden costs, ever.', 'Get a Free Proposal →', opts.contact),
@@ -384,7 +387,7 @@ export function buildPlanPages(): NewPage[] {
   const pages: NewPage[] = [];
   const groupOf = (g: string) => SERVICE_GROUPS.find((x) => x.name === g)!;
   SERVICES.filter((s) => s.inc.length).forEach((s, i) => pages.push(servicePage(s, {
-    base: 'services', steps: groupOf(s.group).steps, related: SERVICES.filter((x) => x.group === s.group && x.slug !== s.slug).concat(SERVICES.filter((x) => x.pillar && x.group !== s.group)),
+    base: 'services', steps: VIDEO_SLUGS.includes(s.slug) ? VIDEO_STEPS : groupOf(s.group).steps, related: SERVICES.filter((x) => x.group === s.group && x.slug !== s.slug).concat(SERVICES.filter((x) => x.pillar && x.group !== s.group)),
     contact: '/contact', sort: 10 + i, published: s.slug !== 'white-label-digital-marketing', eyebrow: s.group === 'PPC' ? 'Google Ads & PPC' : s.group,
   })));
   MARKETPLACE.forEach((s, i) => pages.push(servicePage(s, {
@@ -406,6 +409,15 @@ export function buildPlanPages(): NewPage[] {
 const L = (label: string, url: string) => ({ label, url });
 const svcLinks = (slugs: string[]) => slugs.map((s) => { const x = SERVICES.find((y) => y.slug === s)!; return L((s === 'seo' ? 'SEO Services' : x.name).replace(/ Services$/, s === 'seo' ? ' Services' : '').replace('Generative Engine Optimization (GEO)', 'Generative Engine Optimization').replace('Answer Engine Optimization (AEO)', 'Answer Engine Optimization'), `/services/${s}`); });
 
+/** Services menu columns for the Creative and PR pages (also used by the migration that updates live menus). */
+export function NAV_CREATIVE_PR_COLUMNS() {
+  return [
+    { title: 'Creative & Video', links: svcLinks(['creative-design', 'graphic-design', 'social-media-design', 'ad-creative-design', 'logo-brand-identity', 'product-image-editing', 'video-production-editing', 'reels-shorts-creation', 'motion-graphics-animation']) },
+    { title: 'PR & Media', links: svcLinks(['pr-media-marketing', 'public-relations', 'digital-pr', 'press-release-distribution', 'media-relations', 'online-reputation-management', 'influencer-marketing', 'thought-leadership']) },
+  ];
+}
+export const NAV_CONTENT_GROWTH = () => ({ title: 'Content & Growth', links: svcLinks(['content-marketing', 'seo-content-writing', 'lead-generation', 'email-sms-marketing', 'whatsapp-marketing', 'off-page-seo', 'on-page-seo', 'international-seo']) });
+
 export const PLAN_NAV = [
   { label: 'Services', url: '/services', columns: [
     { title: 'SEO', links: svcLinks(['seo', 'local-seo', 'technical-seo', 'ecommerce-seo', 'shopify-seo', 'seo-audit']) },
@@ -414,8 +426,8 @@ export const PLAN_NAV = [
     { title: 'AI Search', links: svcLinks(['geo', 'aeo', 'ai-search-optimization']) },
     { title: 'Web Development', links: svcLinks(['website-development', 'wordpress-development', 'shopify-development', 'ecommerce-website-development', 'landing-page-design']) },
     { title: 'eCommerce & Analytics', links: svcLinks(['ecommerce-marketing', 'product-feed-management', 'conversion-rate-optimization', 'ga4-gtm', 'conversion-tracking', 'analytics-reporting']) },
-    { title: 'Content & Brand', links: svcLinks(['content-marketing', 'seo-content-writing', 'creative-design', 'video-marketing', 'online-reputation-management', 'digital-pr']) },
-    { title: 'Growth & Automation', links: svcLinks(['lead-generation', 'email-sms-marketing', 'whatsapp-marketing', 'off-page-seo', 'on-page-seo', 'international-seo']) },
+    ...NAV_CREATIVE_PR_COLUMNS(),
+    { title: 'Content & Growth', links: svcLinks(['content-marketing', 'seo-content-writing', 'lead-generation', 'email-sms-marketing', 'whatsapp-marketing', 'off-page-seo', 'on-page-seo', 'international-seo']) },
   ] },
   { label: 'Marketplace', url: '/marketplace', columns: [
     { title: 'Platforms', links: [L('Amazon', '/marketplace/amazon'), L('Flipkart', '/marketplace/flipkart'), L('eBay', '/marketplace/ebay'), L('Etsy', '/marketplace/etsy'), L('Other Marketplaces', '/marketplace/other-marketplaces')] },

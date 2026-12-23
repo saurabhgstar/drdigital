@@ -2,7 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { q, one, newId } from './db';
 import { SEED_CODE, SEED_SEO, SEED_SITE, seedPages } from '../cms/seed';
-import { buildPlanPages, PLAN_NAV, PLAN_FOOTER, PLAN_FOOTER_BOTTOM, RENAMES, FEATURED } from '../cms/expansion/build';
+import { buildPlanPages, PLAN_NAV, PLAN_FOOTER, PLAN_FOOTER_BOTTOM, RENAMES, FEATURED, NAV_CREATIVE_PR_COLUMNS, NAV_CONTENT_GROWTH } from '../cms/expansion/build';
+import { CREATIVE_PR, CREATIVE_GROUP, CREATIVE_PR_GROUPS } from '../cms/expansion/creative-pr';
 import { themeFor, illustration, whySection } from '../cms/expansion/visuals';
 import { buildFinalPages, FINAL_PUBLISH } from '../cms/expansion/finish';
 import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
@@ -24,7 +25,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); return migrateLogos(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); return migrateCreativePr(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -41,6 +42,7 @@ async function seed() {
   await migrateSeo();
   await migrateRedirects();
   await migrateLogos();
+  await migrateCreativePr();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -252,6 +254,61 @@ async function migrateLogos() {
     if (changed) await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_logos_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Adds the Creative, Design & Video and PR & Media Marketing pages, their menu columns and Services hub sections. Pages the team already has are kept. */
+async function migrateCreativePr() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_creative_pr_v1'])) return;
+  const wanted = new Set(CREATIVE_PR.map((x) => 'services/' + x.slug));
+  for (const p of buildPlanPages().filter((x) => wanted.has(x.slug))) {
+    const secs: any[] = decorate(p.slug, JSON.parse(JSON.stringify(p.sections)));
+    if (!secs.some((x) => x.type === 'split')) {
+      const at = secs.findIndex((x) => x.type === 'steps');
+      secs.splice(at >= 0 ? at + 1 : Math.max(secs.length - 1, 0), 0, { id: newId('s_'), type: 'split', data: whySection(themeFor(p.slug) || 'design') });
+    }
+    const seo = { ...p.seo, ogImage: `/og/${themeFor(p.slug) || 'default'}.png` };
+    const row = await one<any>('SELECT id, sections FROM pages WHERE slug = $1', [p.slug]);
+    if (!row) {
+      await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(secs), JSON.stringify(seo), JSON.stringify(p.card), true, p.sort]);
+    } else if (p.slug === 'services/creative-design') {
+      // The old page becomes the Creative Design pillar only if its hero was never edited.
+      const hero = (j(row.sections) || []).find((x: any) => x.type === 'hero');
+      if (hero?.data?.heading === 'Graphic design and ad creatives') {
+        await q('UPDATE pages SET sections = $1, title = $2, seo = $3, card = $4 WHERE id = $5', [JSON.stringify(secs), p.title, JSON.stringify(seo), JSON.stringify(p.card), row.id]);
+      }
+    }
+  }
+  // Services mega menu: swap the old "Content & Brand" column for Creative and PR columns.
+  const siteRow = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (siteRow) {
+    const site = j(siteRow.value);
+    const svc = (site.nav || []).find((n: any) => n.url === '/services');
+    if (svc?.columns && !svc.columns.some((c: any) => c.title === 'Creative & Video')) {
+      const at = svc.columns.findIndex((c: any) => c.title === 'Content & Brand');
+      const cols = NAV_CREATIVE_PR_COLUMNS();
+      if (at >= 0) svc.columns.splice(at, 1, ...cols); else svc.columns.push(...cols);
+      const g = svc.columns.findIndex((c: any) => c.title === 'Growth & Automation');
+      if (g >= 0) svc.columns[g] = NAV_CONTENT_GROWTH();
+      await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+    }
+  }
+  // Services hub: add a section for each new group.
+  const hub = await one<any>("SELECT id, sections FROM pages WHERE slug = 'services'");
+  if (hub) {
+    const secs: any[] = j(hub.sections) || [];
+    if (!secs.some((x) => x.data?.eyebrow === CREATIVE_GROUP)) {
+      const svcUrl = (slug: string) => `/services/${slug}`;
+      const first = (t: string) => (t.split(/(?<=\.)\s/)[0] || t).replace(/\.*$/, '.');
+      const add = CREATIVE_PR_GROUPS.map((g, i) => ({ id: newId('s_'), type: 'links', data: { bg: i % 2 ? 'light' : 'white', eyebrow: g.name, heading: g.name, text: g.intro, columns: '3',
+        items: CREATIVE_PR.filter((x) => x.group === g.name).map((x) => ({ title: x.name, url: svcUrl(x.slug), text: first(x.sub), icon: x.icon })) } }));
+      let at = secs.findIndex((x) => x.type === 'analyzerPromo');
+      if (at < 0) { const c = secs.map((x) => x.type).lastIndexOf('cta'); at = c >= 0 ? c : secs.length; }
+      secs.splice(at, 0, ...add);
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), hub.id]);
+    }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_creative_pr_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

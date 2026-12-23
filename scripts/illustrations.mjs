@@ -107,6 +107,19 @@ S.team = frame(card(170, 70, 300, 360, bar(200, 104, 150, C.ink, 12) + [0, 1, 2,
 S.process = frame([0, 1, 2, 3].map((i) => { const x = 130 + i * 128, y = i % 2 ? 300 : 190; return (i < 3 ? `<path d="M${x} ${y}C${x + 60} ${y} ${x + 68} ${i % 2 ? 190 : 300} ${x + 128} ${i % 2 ? 190 : 300}" fill="none" stroke="${C.grey}" stroke-width="4" stroke-dasharray="8 8"/>` : '') + card(x - 50, y - 50, 100, 100, circ(x, y - 6, 26, ['url(#g1)', 'url(#g2)', 'url(#g3)', C.green][i]) + t(x - 8, y + 1, String(i + 1), 20, 800, '#fff') + bar(x - 26, y + 30, 52), 22); }).join(''),
   chip(30, 50, 190, 'search', 'Audit', 'bar') + chip(420, 420, 190, 'chart', 'Report', 'bars', 'green'));
 
+S.design = frame(win(110, 86, 420, 310,
+  r(X, Y, 250, 226, 12, C.bg) + r(X + 26, Y + 24, 198, 120, 10, 'url(#g1)') + circ(X + 80, Y + 70, 22, '#ffffff55') + `<path d="M${X + 26} ${Y + 128}l60-44 46 32 36-24 56 42v6c0 6-4 10-10 10H${X + 36}c-6 0-10-4-10-10z" fill="#ffffff44"/>` +
+  bar(X + 26, Y + 160, 150, C.ink, 10) + bar(X + 26, Y + 180, 110) + r(X + 26, Y + 198, 80, 18, 9, C.red) +
+  `<path d="M${X + 60} ${Y + 40}C${X + 130} ${Y - 10} ${X + 200} ${Y + 90} ${X + 230} ${Y + 30}" fill="none" stroke="${C.red}" stroke-width="3"/>` + [[X + 60, Y + 40], [X + 230, Y + 30]].map(([x, y]) => r(x - 6, y - 6, 12, 12, 2, '#fff', `stroke="${C.red}" stroke-width="3"`)).join('') +
+  r(X + 266, Y, 114, 226, 12, '#fff', `stroke="${C.line}" stroke-width="2"`) + t(X + 280, Y + 26, 'Layers', 12, 800) + [0, 1, 2, 3].map((i) => r(X + 278, Y + 40 + i * 30, 90, 22, 6, i === 1 ? C.soft : C.bg) + r(X + 284, Y + 46 + i * 30, 10, 10, 2, [C.blue, C.red, C.amber, C.green][i]) + bar(X + 300, Y + 47 + i * 30, 56, C.grey, 7)).join('') +
+  t(X + 280, Y + 184, 'Colours', 12, 800) + [C.ink, C.blue, C.red, C.amber].map((c, i) => circ(X + 290 + i * 24, Y + 204, 9, c)).join('')),
+  chip(26, 340, 210, 'star', 'Brand identity', 'bar', 'red') + chip(430, 30, 180, 'pen', 'Ad creatives', 'bars'));
+S.pr = frame(card(130, 70, 340, 360, t(158, 108, 'THE DAILY NEWS', 15, 800, C.ink, 'letter-spacing="2"') + `<path d="M158 122h284" stroke="${C.ink}" stroke-width="2"/>` +
+  bar(158, 142, 260, C.ink, 14) + bar(158, 166, 200, C.ink, 14) + r(158, 194, 140, 100, 10, 'url(#g1)') + circ(200, 230, 14, '#ffffff55') + `<path d="M158 282l40-30 30 22 28-18 42 26v6c0 4-4 8-8 8H166c-4 0-8-4-8-8z" fill="#ffffff44"/>` +
+  [0, 1, 2, 3, 4, 5].map((i) => bar(312, 198 + i * 16, 106 - (i % 3) * 14)).join('') + [0, 1, 2, 3].map((i) => bar(158, 312 + i * 16, 260 - (i % 2) * 40)).join('') + r(158, 384, 90, 22, 11, C.soft_red) + t(170, 399, 'FEATURED', 10, 800, C.red), 18) +
+  `<g transform="translate(420 250) rotate(-14)"><path d="M0 30l90-40v120L0 70z" fill="url(#g2)"/>${r(-34, 26, 40, 48, 8, C.ink)}<path d="M-20 74l10 40h18l-6-40z" fill="${C.ink2}"/><path d="M104 20c18 10 18 50 0 60" fill="none" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/><path d="M118 6c30 20 30 78 0 98" fill="none" stroke="${C.red}" stroke-width="5" stroke-linecap="round" opacity=".5"/></g>`,
+  chip(24, 340, 210, 'eye', 'Media coverage', 'bar') + chip(420, 40, 190, 'chat', 'Mentions', 'up', 'green'));
+
 fs.mkdirSync(new URL('../public/illustrations/', import.meta.url), { recursive: true });
 for (const [k, v] of Object.entries(S)) fs.writeFileSync(new URL(`../public/illustrations/${k}.svg`, import.meta.url), v.replace(/\n/g, ''));
 console.log(Object.keys(S).join(' '));

@@ -551,3 +551,4 @@ details.faq[open] .pm::after { transform: translate(-50%, -50%) rotate(0deg); }
   .mq-item { margin-right: 0; }
   .mq-item[aria-hidden] { display: none; }
 }
+.dcols { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 20px 26px; }

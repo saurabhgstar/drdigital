@@ -4,13 +4,13 @@ import { SERVICES } from './services';
 const BY_GROUP: Record<string, string> = {
   SEO: 'seo', 'AI Search': 'ai', PPC: 'ads', Social: 'social', 'Web Development': 'web', 'eCommerce Growth': 'ecommerce',
   'Content & Creative': 'content', 'Brand & Reputation': 'reviews', 'Email & Automation': 'email', 'Analytics & CRO': 'analytics',
-  'Lead Generation': 'leads', 'Agency Support': 'team',
+  'Lead Generation': 'leads', 'Agency Support': 'team', 'Creative, Design & Video': 'design', 'PR & Media Marketing': 'pr',
 };
 const BY_SERVICE: Record<string, string> = {
   'local-seo': 'local', 'technical-seo': 'technical', 'seo-audit': 'technical', 'ecommerce-seo': 'ecommerce', 'shopify-seo': 'ecommerce',
   'on-page-seo': 'content', 'international-seo': 'globe', 'youtube-display-ads': 'video', 'shopify-development': 'ecommerce',
   'ecommerce-website-development': 'ecommerce', 'landing-page-design': 'cro', 'conversion-rate-optimization': 'cro', 'video-marketing': 'video',
-  'digital-pr': 'content', 'whatsapp-marketing': 'email', ppc: 'ads', 'social-media': 'social', 'web-design': 'web', 'link-building': 'seo',
+  'digital-pr': 'pr', 'video-production-editing': 'video', 'social-media-video-editing': 'video', 'reels-shorts-creation': 'video', 'youtube-video-editing': 'video', 'promotional-videos': 'video', 'explainer-corporate-videos': 'video', 'motion-graphics-animation': 'video', 'influencer-marketing': 'social', 'influencer-outreach': 'social', 'online-reputation-management': 'reviews', 'brand-reputation': 'reviews', 'product-image-editing': 'ecommerce', 'presentation-design': 'analytics', 'whatsapp-marketing': 'email', ppc: 'ads', 'social-media': 'social', 'web-design': 'web', 'link-building': 'seo',
 };
 const BY_PAGE: Record<string, string> = {
   services: 'process', about: 'team', team: 'team', careers: 'team', 'our-process': 'process', 'case-studies': 'analytics', results: 'analytics',

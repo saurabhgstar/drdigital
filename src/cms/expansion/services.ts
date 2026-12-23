@@ -1,3 +1,4 @@
+import { CREATIVE_PR, CREATIVE_PR_GROUPS } from './creative-pr';
 /**
  * Service pages from the "Services Mega Menu" tab of the site plan.
  * Each entry: [slug, name, group, h1, sub, deliverables ("Title|text"), faqs ([q, a]), seo description, icon]
@@ -8,7 +9,7 @@ export type SvcRow = { slug: string; name: string; group: string; pillar?: boole
 const r = (slug: string, name: string, group: string, icon: string, h1: string, sub: string, inc: string[], faqs: [string, string][], desc: string, pillar = false): SvcRow =>
   ({ slug, name, group, icon, h1, sub, inc, faqs, desc, pillar });
 
-export const SERVICE_GROUPS: { name: string; icon: string; intro: string; steps: [string, string][] }[] = [
+const BASE_GROUPS: { name: string; icon: string; intro: string; steps: [string, string][] }[] = [
   { name: 'SEO', icon: 'search', intro: 'Organic search programmes that improve how Google finds, understands and ranks your website.',
     steps: [['Audit', 'Technical, content and competitor review to find what limits your rankings today.'], ['Plan', 'Prioritised keyword, content and technical roadmap tied to your business goals.'], ['Implement', 'Fixes, content and authority building carried out month by month.'], ['Report', 'Rankings, organic traffic and leads reported clearly every month.']] },
   { name: 'AI Search', icon: 'sparkle', intro: 'Make your business easier for AI assistants and AI-powered search to understand, trust and cite.',
@@ -35,7 +36,7 @@ export const SERVICE_GROUPS: { name: string; icon: string; intro: string; steps:
     steps: [['Scope', 'Agree services, process and communication.'], ['Onboard', 'Access, briefs and reporting format.'], ['Deliver', 'Work delivered under your brand.'], ['Report', 'White-label reporting for your clients.']] },
 ];
 
-export const SERVICES: SvcRow[] = [
+const BASE_SERVICES: SvcRow[] = [
   // SEO
   r('seo', 'SEO Services', 'SEO', 'search', 'SEO services that grow organic leads', 'Technical fixes, content and authority building planned together, with honest monthly reporting on rankings, traffic and enquiries.',
     [], [], '', true), // existing page: content kept
@@ -212,3 +213,7 @@ export const RENAMES: [string, string, string][] = [
 
 /** Service pages shown in the home page services grid. */
 export const FEATURED = ['seo', 'geo', 'google-ads', 'social-media-marketing', 'website-development', 'ecommerce-marketing', 'content-marketing', 'lead-generation'];
+
+/** Creative, Design & Video and PR & Media Marketing groups are added from creative-pr.ts. The new Creative Design pillar replaces the old row. */
+export const SERVICE_GROUPS = [...BASE_GROUPS, ...CREATIVE_PR_GROUPS];
+export const SERVICES: SvcRow[] = [...BASE_SERVICES.filter((x) => x.slug !== 'creative-design'), ...CREATIVE_PR];

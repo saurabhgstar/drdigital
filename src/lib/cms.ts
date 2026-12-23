@@ -27,7 +27,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); return migrateCasesV2(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); return migratePhones(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -47,6 +47,7 @@ async function seed() {
   await migrateCreativePr();
   await migrateCaseStudies();
   await migrateCasesV2();
+  await migratePhones();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -408,6 +409,30 @@ async function migrateCasesV2() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Sitewide phone numbers: USA +1 302-520-2346 and India +91 92123 89139 everywhere (settings, pages, posts). Runs once. */
+const PHONE_SWAPS: [RegExp, string][] = [
+  [/\+1[ -]?213[ .-]?761[ .-]?1446/g, '+1 302-520-2346'], [/\+?12137611446/g, '+13025202346'], [/\(?213\)?[ .-]?761[ .-]?1446/g, '302-520-2346'],
+  [/\+91[ -]?84470[ .-]?43235/g, '+91 92123 89139'], [/\+?918447043235/g, '+919212389139'], [/84470[ .-]?43235/g, '92123 89139'],
+];
+const swapPhones = (t: string) => PHONE_SWAPS.reduce((acc, [re, to]) => acc.replace(re, to), t);
+async function migratePhones() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_phones_v1'])) return;
+  for (const r of await q<any>('SELECT key, value FROM settings')) {
+    const before = JSON.stringify(r.value); const after = swapPhones(before);
+    if (after !== before) await q('UPDATE settings SET value = $1 WHERE key = $2', [after, r.key]);
+  }
+  for (const r of await q<any>('SELECT id, sections, seo FROM pages')) {
+    const a = JSON.stringify(r.sections), b = JSON.stringify(r.seo);
+    const a2 = swapPhones(a), b2 = swapPhones(b);
+    if (a2 !== a || b2 !== b) await q('UPDATE pages SET sections = $1, seo = $2 WHERE id = $3', [a2, b2, r.id]);
+  }
+  for (const r of await q<any>('SELECT id, body, excerpt FROM posts')) {
+    const body = swapPhones(r.body || ''), ex = swapPhones(r.excerpt || '');
+    if (body !== (r.body || '') || ex !== (r.excerpt || '')) await q('UPDATE posts SET body = $1, excerpt = $2 WHERE id = $3', [body, ex, r.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_phones_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <h1 style={{ fontSize: 40, lineHeight: 1.1 }}>Your growth, in one dashboard</h1>
           <p style={{ color: '#b6bfdc', fontSize: 17, lineHeight: 1.6, maxWidth: 460 }}>See every monthly report, keyword ranking and result in one place, and compare any two months side by side.</p>
         </div>
-        <div style={{ color: '#8f9bc4', fontSize: 13 }}>Need help? support@drdigitalads.com · +1 213 761 1446</div>
+        <div style={{ color: '#8f9bc4', fontSize: 13 }}>Need help? support@drdigitalads.com · +1 302-520-2346</div>
       </div>
       <div style={{ flex: '1 1 440px', background: 'var(--bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
         <form action={login} className="card" style={{ width: '100%', maxWidth: 420, padding: 36, display: 'grid', gap: 16 }}>

@@ -248,7 +248,7 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
           </View>
           <View style={{ backgroundColor: C.ink, borderRadius: 8, padding: 14, marginTop: 12 }} wrap={false}>
             <Text style={{ color: '#fff', fontFamily: 'Helvetica-Bold', fontSize: 12 }}>Want us to fix these for you?</Text>
-            <Text style={{ color: '#B6BFDC', fontSize: 9.5, marginTop: 3 }}>Book a free strategy call: {site.replace(/^https?:\/\//, '')}/contact · +1 213 761 1446 · +91 92123 89139</Text>
+            <Text style={{ color: '#B6BFDC', fontSize: 9.5, marginTop: 3 }}>Book a free strategy call: {site.replace(/^https?:\/\//, '')}/contact · +1 302-520-2346 · +91 92123 89139</Text>
           </View>
         </View>
         <Footer host={r.host} site={site} />

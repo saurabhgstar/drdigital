@@ -8,11 +8,11 @@ export const SEED_SITE: SiteSettings = {
   siteName: 'Dr. Digital Ads',
   logo: '/logo.png',
   tagline: 'Digital marketing agency driven by creativity, data and strong partnership.',
-  phones: [{ label: 'USA', number: '+1 213 761 1446' }, { label: 'India', number: '+91 92123 89139' }],
+  phones: [{ label: 'USA', number: '+1 302-520-2346' }, { label: 'India', number: '+91 92123 89139' }],
   emails: [{ label: 'Support', email: 'support@drdigitalads.com' }],
   offices: [
     { label: 'United States', city: 'Wilmington, Delaware', address: '2604 Whittier Place, Wilmington, Delaware 19808', phone: '+1 302-520-2346' },
-    { label: 'India', city: 'Noida, Uttar Pradesh', address: '111, F Block, Sector 8, Noida, Uttar Pradesh 201301', phone: '+91 84470 43235' },
+    { label: 'India', city: 'Noida, Uttar Pradesh', address: '111, F Block, Sector 8, Noida, Uttar Pradesh 201301', phone: '+91 92123 89139' },
   ],
   socials: [
     { name: 'Facebook', url: 'https://facebook.com/drdigitalads' },
@@ -168,7 +168,7 @@ export function seedPages() {
     slug: '', kind: 'page', title: 'Home', sort: 0, card: {},
     seo: { title: 'Dr. Digital Ads – Digital Marketing Agency in USA & India', description: 'Performance marketing agency for SEO, Google & Meta Ads, eCommerce, social media and web design. 250+ five-star reviews. Free proposal and analysis in 24 hours.' },
     sections: [
-      S('hero', { bg: 'light', eyebrow: 'Performance marketing agency · USA & India', heading: 'The right prescription for your', highlight: 'online growth.', text: "A digital marketing agency driven by creativity, data and strong partnership. We diagnose what's holding your brand back, then build SEO, paid ads and web experiences that turn clicks into customers.", primaryText: 'Get My Free Proposal →', primaryLink: '/contact', secondaryText: 'Call +1 213 761 1446', secondaryLink: 'tel:+12137611446', badges: REVIEW_BADGES, cardTitle: 'Organic traffic · Farah case study', cardValue: '+664%', cardStats: [{ value: '+360%', label: 'Leads' }, { value: '+640%', label: 'Conversions' }, { value: '+800%', label: 'Online leads' }], bullets: [] }),
+      S('hero', { bg: 'light', eyebrow: 'Performance marketing agency · USA & India', heading: 'The right prescription for your', highlight: 'online growth.', text: "A digital marketing agency driven by creativity, data and strong partnership. We diagnose what's holding your brand back, then build SEO, paid ads and web experiences that turn clicks into customers.", primaryText: 'Get My Free Proposal →', primaryLink: '/contact', secondaryText: 'Call +1 302-520-2346', secondaryLink: 'tel:+13025202346', badges: REVIEW_BADGES, cardTitle: 'Organic traffic · Farah case study', cardValue: '+664%', cardStats: [{ value: '+360%', label: 'Leads' }, { value: '+640%', label: 'Conversions' }, { value: '+800%', label: 'Online leads' }], bullets: [] }),
       S('logos', { title: 'Trusted by growing brands worldwide', items: ['ClearPipe', 'Gempundit', 'Tundra', 'Safety Xpress', 'Supervee', 'All American', 'EV Car', 'Kalki', 'AWI'].map((name) => ({ name })) }),
       S('badges', { items: [{ title: 'Shopify Partner', subtitle: 'Store design, SEO & growth' }, { title: 'Wix Partner', subtitle: 'Websites built to convert' }, { title: 'Google Ads Certified', subtitle: 'Search, Display & Shopping' }, { title: 'Meta Certified', subtitle: 'Facebook & Instagram Ads' }] }),
       S('featureSplit', { bg: 'light', eyebrow: 'New · AI search optimization (GEO)', heading: 'Be the answer when customers ask AI.', text: "Buyers now ask ChatGPT, Gemini and Google's AI before they ever click a link. We optimize your content, reviews and brand signals so AI tools mention and recommend your business.", buttonText: 'Get my free SEO check', buttonLink: '/seo-analyzer', icon: 'sparkle', items: [{ title: 'Google AI Overviews', text: 'Get your brand cited in the AI summaries at the top of Google.' }, { title: 'Google AI Mode', text: "Show up in Google's conversational search with trusted, structured content." }, { title: 'ChatGPT', text: 'Help ChatGPT find, understand and recommend your business.' }, { title: 'Gemini & Perplexity', text: 'Earn mentions across the AI assistants your buyers use.' }] }),
@@ -217,7 +217,7 @@ export function seedPages() {
   };
   const contact = {
     slug: 'contact', kind: 'page', title: 'Contact', sort: 4, card: {},
-    seo: { title: 'Contact Us – Free Proposal', description: 'Tell us about your business and get a free, no-obligation proposal and analysis report within 24 hours. USA +1 213 761 1446 · India +91 92123 89139.' },
+    seo: { title: 'Contact Us – Free Proposal', description: 'Tell us about your business and get a free, no-obligation proposal and analysis report within 24 hours. USA +1 302-520-2346 · India +91 92123 89139.' },
     sections: [
       S('contact', { eyebrow: 'Contact us', heading: "Let's talk about your growth", text: 'Tell us about your business and goals. A certified strategist will reply within one business day with a free, no-obligation proposal.', formTitle: 'Request your free proposal', buttonText: 'Send My Free Proposal', note: 'Free analysis report within 24 hours. Your details are never shared.', services: ['SEO', 'Google / Meta Ads', 'eCommerce', 'Social media', 'Website', 'Content'].map((name) => ({ name })) }),
       S('offices', { bg: 'white', heading: 'Visit our offices', showMaps: true }),

@@ -1,6 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -12,12 +12,25 @@ const Chevron = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none
 const Spark = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>;
 
 /** Desktop dropdown: a full-width panel under the header, so it never runs off the screen. */
-function DesktopItem({ item, active, setActive, alignRight }: { item: NavItem; active: string; setActive: (v: string) => void; alignRight: boolean }) {
+function DesktopItem({ item, active, setActive, alignRight }: { item: NavItem; active: string; setActive: Dispatch<SetStateAction<string>>; alignRight: boolean }) {
   const open = active === item.label;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const id = 'dp-' + item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const enter = () => { if (timer.current) clearTimeout(timer.current); setActive(item.label); };
-  const leave = () => { timer.current = setTimeout(() => setActive(''), 140); };
+  // Open at once, but when another menu is already open wait a moment, so moving the mouse
+  // diagonally across neighbouring items does not flip menus.
+  const enter = () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (openTimer.current) clearTimeout(openTimer.current);
+    if (active && active !== item.label) openTimer.current = setTimeout(() => setActive(item.label), 90);
+    else setActive(item.label);
+  };
+  // Close only this menu: a late timer must never close a menu that has opened since.
+  const leave = () => {
+    if (openTimer.current) clearTimeout(openTimer.current);
+    timer.current = setTimeout(() => setActive((cur) => (cur === item.label ? '' : cur)), 220);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); if (openTimer.current) clearTimeout(openTimer.current); }, []);
   const cols = item.columns;
   // Small menus get a compact card under the item; only big menus use the full-width panel.
   const compact = cols.length <= 2;

@@ -552,3 +552,7 @@ details.faq[open] .pm::after { transform: translate(-50%, -50%) rotate(0deg); }
   .mq-item[aria-hidden] { display: none; }
 }
 .dcols { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 20px 26px; }
+/* hover bridge: the panel starts 18px higher with a transparent band, so the pointer never crosses a gap */
+.dpanel { top: calc(100% - 18px); border-top: 18px solid transparent; background-clip: padding-box; box-shadow: none; filter: drop-shadow(0 30px 40px rgba(18,27,69,.12)); }
+.dpanel { background-color: #fff; background-image: linear-gradient(var(--line), var(--line)); background-size: 100% 1px; background-repeat: no-repeat; }
+.ddrop { top: calc(100% - 10px); padding-top: 18px; }

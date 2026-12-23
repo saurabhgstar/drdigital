@@ -82,7 +82,9 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
           <div style={{ flex: '1 1 440px' }}>
             {has(d.image) ? (
               <div className="hero-visual">
-                <img src={d.image} alt="" className={/\.svg($|\?)/.test(d.image) ? 'art' : 'photo'} />
+                {/\/case-studies\//.test(d.image)
+                  ? <Browser src={d.image} alt={`${ctx.title} website screenshot`} eager />
+                  : <img src={d.image} alt="" className={/\.svg($|\?)/.test(d.image) ? 'art' : 'photo'} />}
                 {bullets.length > 0 && bulletCard(true)}
               </div>
             ) : bullets.length ? bulletCard(false) : (
@@ -297,6 +299,77 @@ function Cases({ d }: { d: any }) {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Website screenshot inside a simple browser frame. */
+function Browser({ src, alt, domain, eager }: { src: string; alt: string; domain?: string; eager?: boolean }) {
+  return (
+    <div className="browser">
+      <div className="browser-bar" aria-hidden="true"><i /><i /><i />{has(domain) && <span>{domain}</span>}</div>
+      <img src={src} alt={alt} loading={eager ? undefined : 'lazy'} />
+    </div>
+  );
+}
+
+function CaseGrid({ d }: { d: any }) {
+  const items = list(d.items);
+  const card = (c: any, i: number, wide: boolean) => {
+    const services = String(c.services || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+    const body = (
+      <>
+        <div className="case-shot">{has(c.image) ? <Browser src={c.image} alt={`${c.name} website`} domain={c.domain} /> : <div className="ph" style={{ aspectRatio: '16/9' }}>{initials(c.name)}</div>}</div>
+        <div className="case-body">
+          {has(c.industry) && <div className="case-ind">{c.industry}</div>}
+          <h3>{c.name}</h3>
+          {has(c.summary) && <p>{c.summary}</p>}
+          {services.length > 0 && <div className="case-tags">{services.map((s: string) => <span key={s}>{s}</span>)}</div>}
+          {has(c.link) && <span className="case-more">Read the case study <span aria-hidden="true">→</span></span>}
+        </div>
+      </>
+    );
+    const cls = `case-card${wide ? ' wide' : ''}`;
+    return has(c.link) ? <A key={i} href={c.link} className={cls}>{body}</A> : <div key={i} className={cls}>{body}</div>;
+  };
+  return (
+    <section className={`sec ${bgc(d.bg)}`}>
+      <div className="container">
+        {has(d.buttonText)
+          ? <div className="sec-head"><div>{has(d.eyebrow) && <div className="eyebrow">{d.eyebrow}</div>}{has(d.heading) && <h2 className="h2">{d.heading}</h2>}{has(d.text) && <p className="lead">{d.text}</p>}</div><A href={d.buttonLink || '#'} style={{ fontWeight: 700 }}>{d.buttonText}</A></div>
+          : <Head d={d} center />}
+        <div className="case-grid">
+          {items.map((c, i) => card(c, i, !!d.featured && i === 0 && items.length > 1))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CaseOverview({ d }: { d: any }) {
+  const services = list(d.services), results = list(d.results).filter((r) => has(r.value));
+  const host = String(d.website || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  const facts: [string, any][] = [['Client', d.client], ['Industry', d.industry], ['Location', d.location], ['Platform', d.platform]];
+  return (
+    <section className={`sec ${bgc(d.bg)}`}>
+      <div className="container case-ov">
+        <aside className="case-facts">
+          {facts.filter(([, v]) => has(v)).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}
+          {has(d.website) && <div><span>Website</span><a href={d.website} target="_blank" rel="noopener noreferrer nofollow">{host} ↗</a></div>}
+          {services.length > 0 && (
+            <div><span>Services delivered</span>
+              <div className="case-tags">{services.map((s, i) => has(s.link) ? <A key={i} href={s.link}>{s.name}</A> : <span key={i}>{s.name}</span>)}</div>
+            </div>
+          )}
+        </aside>
+        <div className="case-story">
+          {has(d.about) && <><h2 className="h3">{d.aboutHeading || 'About the client'}</h2><p>{d.about}</p></>}
+          {has(d.brief) && <><h2 className="h3">{d.briefHeading || 'The brief'}</h2><p>{d.brief}</p></>}
+          {results.length > 0 && (
+            <div className="case-results">{results.map((r, i) => <div key={i}><div className="big-num">{r.value}</div><div className="muted small">{r.label}</div></div>)}</div>
+          )}
         </div>
       </div>
     </section>
@@ -585,7 +658,7 @@ function Html({ d }: { d: any }) {
 }
 
 const R: Record<string, (p: { d: any; ctx: Ctx }) => any> = {
-  hero: Hero, logos: Logos, badges: Badges, featureSplit: FeatureSplit, servicesGrid: ServicesGrid, steps: Steps, cards: Cards, links: Links, cases: Cases,
+  hero: Hero, logos: Logos, badges: Badges, featureSplit: FeatureSplit, servicesGrid: ServicesGrid, steps: Steps, cards: Cards, links: Links, cases: Cases, caseGrid: CaseGrid, caseOverview: CaseOverview,
   stats: Stats, gallery: Gallery, split: Split, testimonials: Testimonials, faq: Faq, cta: Cta, analyzerPromo: AnalyzerPromo, contact: Contact, offices: Offices,
   blogList: BlogList, richText: RichText, html: Html,
 };

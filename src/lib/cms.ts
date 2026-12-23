@@ -8,6 +8,7 @@ import { themeFor, illustration, whySection } from '../cms/expansion/visuals';
 import { buildFinalPages, FINAL_PUBLISH } from '../cms/expansion/finish';
 import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
 import { SEED_POSTS } from '../cms/seedPosts';
+import { caseStudyPages, caseCards, portfolioSections } from '../cms/expansion/case-studies';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
 export interface PageRow {
@@ -25,7 +26,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); return migrateCreativePr(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); return migrateCaseStudies(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -43,6 +44,7 @@ async function seed() {
   await migrateRedirects();
   await migrateLogos();
   await migrateCreativePr();
+  await migrateCaseStudies();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -309,6 +311,57 @@ async function migrateCreativePr() {
     }
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_creative_pr_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Client case studies: one page per client, a screenshot-card portfolio, and the case study hub and home page grids. Runs once; edited pages are left alone. */
+async function migrateCaseStudies() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_case_studies_v1'])) return;
+  for (const p of caseStudyPages()) {
+    if (await one('SELECT id FROM pages WHERE slug = $1', [p.slug])) continue;
+    const secs = decorate(p.slug, p.sections.map((s) => ({ id: newId('s_'), ...JSON.parse(JSON.stringify(s)) })));
+    await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(secs), JSON.stringify(p.seo), JSON.stringify(p.card), true, p.sort]);
+  }
+  const wrap = (type: string, data: any) => ({ id: newId('s_'), type, data });
+  // Portfolio: replace the old placeholder gallery with real case study cards (only if it was never reworked).
+  const port = await one<any>("SELECT id, sections FROM pages WHERE slug = 'portfolio'");
+  if (port) {
+    const secs: any[] = j(port.sections) || [];
+    const gallery = secs.find((x) => x.type === 'gallery');
+    const untouched = gallery && (gallery.data?.items || []).some((i: any) => i.title === 'Gempundit' && !String(i.image || '').trim());
+    if (untouched) {
+      const quotes = secs.find((x) => x.type === 'testimonials')?.data?.items || [];
+      const next = decorate('portfolio', portfolioSections(quotes).map((s) => wrap(s.type, s.data)));
+      await q("UPDATE pages SET sections = $1, title = 'Portfolio & Case Studies', seo = $2 WHERE id = $3",
+        [JSON.stringify(next), JSON.stringify({ title: 'Portfolio & Case Studies', description: 'Case studies of websites, SEO, social media, Google & Meta Ads and branding work for clients in Australia, the USA and India.' }), port.id]);
+    }
+  }
+  // Case studies hub: the "coming soon" note becomes the case study grid.
+  const hub = await one<any>("SELECT id, sections FROM pages WHERE slug = 'case-studies'");
+  if (hub) {
+    const secs: any[] = j(hub.sections) || [];
+    const soon = secs.findIndex((x) => x.type === 'richText' && x.data?.heading === 'More case studies coming soon');
+    if (soon >= 0) {
+      secs.splice(soon, 1);
+      const at = Math.max(secs.findIndex((x) => x.type === 'hero') + 1, 0);
+      secs.splice(at, 0, wrap('caseGrid', { bg: 'white', eyebrow: 'Client work', heading: 'Case studies', text: 'The brief, the channels and the work we delivered for each client.', featured: true, items: caseCards() }));
+      const cases = secs.find((x) => x.type === 'cases');
+      if (cases) cases.data = { ...cases.data, bg: 'light', heading: 'More client results' };
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), hub.id]);
+    }
+  }
+  // Home page: the "Recent projects" placeholder gallery becomes screenshot cards linking to the case studies.
+  const home = await one<any>("SELECT id, sections FROM pages WHERE slug = ''");
+  if (home) {
+    const secs: any[] = j(home.sections) || [];
+    const i = secs.findIndex((x) => x.type === 'gallery' && (x.data?.items || []).some((it: any) => it.title === 'Gempundit' && !String(it.image || '').trim()));
+    if (i >= 0) {
+      const d = secs[i].data || {};
+      secs[i] = { id: secs[i].id, type: 'caseGrid', data: { bg: d.bg || 'white', eyebrow: d.eyebrow || 'Portfolio', heading: d.heading || "Recent projects we're proud of", text: '', featured: false, buttonText: 'View full portfolio →', buttonLink: '/portfolio', items: caseCards(undefined, 6) } };
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
+    }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_case_studies_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** One-time content updates for sites seeded before a change. Each runs once and never undoes later admin edits. */

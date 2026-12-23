@@ -102,6 +102,20 @@ export const SECTIONS: SectionDef[] = [
     defaults: { bg: 'light', items: [] },
   },
   {
+    type: 'caseGrid', label: 'Case study cards (portfolio)', description: 'Website screenshot cards with client, industry, services and a link to the case study.',
+    fields: [...head, { key: 'featured', label: 'Show the first card large', type: 'toggle' }, T('buttonText', 'Link text (top right)'), URL_('buttonLink', 'Link'),
+      { key: 'items', label: 'Case studies', type: 'list', itemLabel: 'case study', fields: [IMG('image', 'Website screenshot (16:9)'), T('name', 'Client name'), T('industry', 'Industry'), T('location', 'Location / market'), T('domain', 'Website address shown on the card'), T('services', 'Services (comma separated)'), TA('summary', 'Short summary'), URL_('link', 'Case study link')] }, BG],
+    defaults: { bg: 'white', featured: false, items: [] },
+  },
+  {
+    type: 'caseOverview', label: 'Case study overview', description: 'Client facts, services, about the client, the brief and optional results.',
+    fields: [T('client', 'Client name'), T('industry', 'Industry'), T('location', 'Location / market'), T('platform', 'Platform (optional)'), URL_('website', 'Client website'),
+      { key: 'services', label: 'Services delivered', type: 'list', itemLabel: 'service', fields: [T('name', 'Service'), URL_('link', 'Link (optional)')] },
+      T('aboutHeading', 'About heading'), TA('about', 'About the client'), T('briefHeading', 'Brief heading'), TA('brief', 'The brief / challenge'),
+      { key: 'results', label: 'Results (only real, client-approved numbers; hidden when empty)', type: 'list', itemLabel: 'result', fields: [T('value', 'Number e.g. +120%'), T('label', 'Label e.g. Organic traffic')] }, BG],
+    defaults: { bg: 'white', services: [], results: [] },
+  },
+  {
     type: 'stats', label: 'Stats band', description: 'Row of big numbers.',
     fields: [{ key: 'items', label: 'Stats', type: 'list', itemLabel: 'stat', fields: [T('value', 'Number'), T('label', 'Label')] }, BG],
     defaults: { bg: 'blue', items: [] },

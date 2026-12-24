@@ -427,6 +427,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
   const mobile = psi[0].status === 'fulfilled' ? psi[0].value : null;
   const desktop = psi[1].status === 'fulfilled' ? psi[1].value : null;
   const psiRaw = psi[0].status === 'rejected' ? String((psi[0] as PromiseRejectedResult).reason?.message || psi[0].reason) : undefined;
+  if (psiRaw !== undefined) console.error('[pagespeed]', psiRaw);
   const psiError = psiRaw === undefined ? undefined : /fetch failed|abort|ECONN|ENOTFOUND/i.test(psiRaw) ? 'Google PageSpeed Insights did not respond in time' : /quota/i.test(psiRaw) ? 'daily PageSpeed quota reached; add a PAGESPEED_API_KEY' : psiRaw.slice(0, 160);
   if (mobile && mobile.performance !== null) {
     const p = mobile.performance;

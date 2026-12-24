@@ -6,7 +6,8 @@ export async function runPageSpeed(url: string, strategy: 'mobile' | 'desktop'):
   const api = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
   api.searchParams.set('url', url);
   api.searchParams.set('strategy', strategy);
-  for (const c of ['performance', 'seo', 'accessibility', 'best-practices']) api.searchParams.append('category', c);
+  // Performance only: running all four Lighthouse categories made Google's test too slow to finish in time.
+  api.searchParams.append('category', 'performance');
   if (process.env.PAGESPEED_API_KEY) api.searchParams.set('key', process.env.PAGESPEED_API_KEY);
 
   const ctrl = new AbortController();

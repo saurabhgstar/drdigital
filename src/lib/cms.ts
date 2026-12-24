@@ -27,7 +27,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); return migrateGstar(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); return migrateCopyFixes(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -50,6 +50,7 @@ async function seed() {
   await migratePhones();
   await migrateRoyalty();
   await migrateGstar();
+  await migrateCopyFixes();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -411,6 +412,21 @@ async function migrateCasesV2() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Pre-launch copy check: soften two lines on the home page that read like guarantees. Runs once. */
+async function migrateCopyFixes() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_copy_v1'])) return;
+  const swaps: [string, string][] = [
+    ["We get you into Google's local 3-pack and keep you there.", "We work to get you into Google's local 3-pack and help you stay there."],
+    ['Google and Meta Ads tuned daily for the lowest cost per lead.', 'Google and Meta Ads managed to lower your cost per lead.'],
+  ];
+  for (const r of await q<any>('SELECT id, sections FROM pages')) {
+    const before = JSON.stringify(j(r.sections)); let after = before;
+    for (const [a, b] of swaps) after = after.split(JSON.stringify(a).slice(1, -1)).join(JSON.stringify(b).slice(1, -1));
+    if (after !== before) await q('UPDATE pages SET sections = $1 WHERE id = $2', [after, r.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_copy_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** Gstar Infotech as parent company: linked copyright line, Gstar WhatsApp button, and the Noida office number. Runs once. */

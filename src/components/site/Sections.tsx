@@ -12,6 +12,8 @@ const bgc = (bg?: string) => `bg-${bg || 'white'}`;
 const has = (v: any) => v !== undefined && v !== null && String(v).trim() !== '';
 const list = (v: any): any[] => (Array.isArray(v) ? v : []);
 const initials = (s: string) => (s || '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+/** Pages that are not about buying marketing services (no sales promises there). */
+const NON_SALES = (slug: string) => /^(academy|careers|royalty-program|privacy-policy|terms|cookie-policy|disclaimer)(\/|$)/.test(slug || '');
 const isExt = (u: string) => /^(https?:|tel:|mailto:)/.test(u);
 function A({ href, className, style, children, ...rest }: { href: string; className?: string; style?: React.CSSProperties; children: React.ReactNode; [data: `data-${string}`]: string | undefined }) {
   return isExt(href) ? <a href={href} className={className} style={style} {...rest}>{children}</a> : <Link href={href || '#'} className={className} style={style} {...rest}>{children}</Link>;
@@ -66,7 +68,7 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
               {has(d.secondaryText) && <A href={d.secondaryLink || '#'} className="btn btn-outline btn-lg">{d.secondaryText}</A>}
             </div>
           )}
-          {d.breadcrumb && (
+          {d.breadcrumb && !NON_SALES(ctx.slug) && (
             <div className="trust-row" style={{ justifyContent: side ? undefined : 'center' }}>
               <span><Icon name="clock" size={16} />Free analysis in 24 hours</span>
               <span><Icon name="chart" size={16} />Transparent reporting</span>
@@ -474,7 +476,17 @@ function Testimonials({ d }: { d: any }) {
   );
 }
 
-function Faq({ d }: { d: any }) {
+const POST_THEME: [RegExp, string][] = [[/ai|geo/i, 'ai'], [/ppc|ads|paid/i, 'ads'], [/local/i, 'local'], [/commerce|shop/i, 'ecommerce'], [/web|design|landing/i, 'web'], [/social/i, 'social'], [/content|copy/i, 'content'], [/email/i, 'email'], [/seo/i, 'seo'], [/analytic|track/i, 'analytics']];
+/** Cover for posts without an uploaded image: brand gradient with the topic illustration. */
+function PostCover({ category, style }: { category?: string | null; style?: React.CSSProperties }) {
+  const theme = POST_THEME.find(([re]) => re.test(category || ''))?.[1] || 'content';
+  return <div className="post-cover" style={style}><img src={`/illustrations/${theme}.svg`} alt="" loading="lazy" /></div>;
+}
+
+function Faq({ d, ctx }: { d: any; ctx: Ctx }) {
+  const academy = /^academy(\/|$)/.test(ctx?.slug || '');
+  const helpText = academy ? 'Talk to our academy team about courses, fees and batch dates.' : NON_SALES(ctx?.slug || '') ? 'Talk to our team and we will get back to you within one business day.' : 'Talk to our team. You get a free analysis report within 24 hours.';
+  const helpLink = academy ? '/academy/contact' : '/contact';
   const items = list(d.items).filter((f) => has(f.q));
   const schema = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
   return (
@@ -486,8 +498,8 @@ function Faq({ d }: { d: any }) {
           <div className="faq-help">
             <span className="icon-box red"><Icon name="chat" size={22} /></span>
             <b>Still have a question?</b>
-            <p>Talk to our team. You get a free analysis report within 24 hours.</p>
-            <Link href="/contact" className="btn btn-dark">Ask us anything →</Link>
+            <p>{helpText}</p>
+            <Link href={helpLink} className="btn btn-dark">Ask us anything →</Link>
           </div>
         </div>
         <div className="faq-list">
@@ -636,7 +648,7 @@ async function BlogList({ d }: { d: any }) {
         <Head d={d} />
         {featured && (
           <Link href={`/blog/${featured.slug}`} className="scard card-link" style={{ padding: 0, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', gap: 0, marginBottom: 32 }}>
-            {featured.cover ? <img src={featured.cover} alt="" style={{ flex: '1.2 1 420px', minWidth: 0, aspectRatio: '16/10', objectFit: 'cover' }} /> : <div className="ph" style={{ flex: '1.2 1 420px', aspectRatio: '16/10', borderRadius: 0, fontSize: 40 }}>{initials(featured.category || 'Blog')}</div>}
+            {featured.cover ? <img src={featured.cover} alt="" style={{ flex: '1.2 1 420px', minWidth: 0, aspectRatio: '16/10', objectFit: 'cover' }} /> : <PostCover category={featured.category} style={{ flex: '1.2 1 420px', aspectRatio: '16/10' }} />}
             <div style={{ flex: '1 1 360px', padding: 40, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <div className="small" style={{ fontWeight: 700, color: 'var(--red)', textTransform: 'uppercase', letterSpacing: '.08em' }}>Featured · {featured.category}</div>
               <h2 style={{ fontSize: 30, lineHeight: 1.2, marginTop: 12 }}>{featured.title}</h2>
@@ -648,7 +660,7 @@ async function BlogList({ d }: { d: any }) {
         <div className="cards c3" style={{ gap: 24 }}>
           {rest.map((p) => (
             <Link key={p.id} href={`/blog/${p.slug}`} className="scard card-link" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-              {p.cover ? <img src={p.cover} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '16/10', objectFit: 'cover' }} /> : <div className="ph" style={{ aspectRatio: '16/10', borderRadius: 0 }}>{initials(p.category || 'Blog')}</div>}
+              {p.cover ? <img src={p.cover} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '16/10', objectFit: 'cover' }} /> : <PostCover category={p.category} style={{ aspectRatio: '16/10' }} />}
               <div style={{ padding: '22px 24px 26px' }}>
                 <div className="small" style={{ fontWeight: 700, color: 'var(--red)', textTransform: 'uppercase', letterSpacing: '.08em' }}>{p.category}</div>
                 <h3 style={{ fontSize: 20, lineHeight: 1.3, marginTop: 10 }}>{p.title}</h3>

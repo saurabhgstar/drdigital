@@ -10,6 +10,8 @@ import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
 import { SEED_POSTS } from '../cms/seedPosts';
 import { caseStudyPages, caseCards, portfolioSections, CASE_STUDIES, caseGlance, GLANCE_HEADING, GLANCE_NOTE } from '../cms/expansion/case-studies';
 import { LONG_POSTS } from '../cms/expansion/blog-long';
+import { HOME_FAQ } from '../cms/expansion/home-faq';
+import { dropshippingPages, DROPSHIPPING, DROP_NAV_COLUMN } from '../cms/expansion/dropshipping';
 import { royaltyPage } from '../cms/expansion/referral';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
@@ -28,7 +30,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); return migrateLaunchContent(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); await migrateLaunchContent(); return migrateDropshipping(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -53,6 +55,7 @@ async function seed() {
   await migrateGstar();
   await migrateCopyFixes();
   await migrateLaunchContent();
+  await migrateDropshipping();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -414,6 +417,50 @@ async function migrateCasesV2() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Dropshipping service pages under Marketplace (menu column + hub links) and a Royalty Program question in the home FAQ. Runs once. */
+async function migrateDropshipping() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_drop_v1'])) return;
+  for (const p of dropshippingPages()) {
+    if (await one('SELECT id FROM pages WHERE slug = $1', [p.slug])) continue;
+    const secs = decorate(p.slug, p.sections.map((x: any) => ({ id: newId('s_'), ...JSON.parse(JSON.stringify(x)) })));
+    await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, published, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(secs), JSON.stringify(p.seo), JSON.stringify(p.card), true, p.sort]);
+  }
+  const siteRow = await one<any>("SELECT value FROM settings WHERE key = 'site'");
+  if (siteRow) {
+    const site = j(siteRow.value);
+    const mk = (site.nav || []).find((n: any) => n.url === '/marketplace');
+    if (mk && Array.isArray(mk.columns) && !mk.columns.some((c: any) => c.title === 'Dropshipping')) mk.columns.push(DROP_NAV_COLUMN());
+    const foot = (site.footerColumns || []).find((c: any) => c.title === 'Marketplace');
+    if (foot && !foot.links.some((l: any) => l.url === '/marketplace/dropshipping')) foot.links.push({ label: 'Dropshipping', url: '/marketplace/dropshipping' });
+    await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
+  }
+  const hub = await one<any>("SELECT id, sections FROM pages WHERE slug = 'marketplace'");
+  if (hub) {
+    const secs: any[] = j(hub.sections) || [];
+    if (!JSON.stringify(secs).includes('/marketplace/dropshipping')) {
+      const at = secs.findIndex((x) => ['analyzerPromo', 'faq', 'cta', 'contact'].includes(x.type));
+      secs.splice(at >= 0 ? at : secs.length, 0, { id: newId('s_'), type: 'links', data: { bg: 'white', eyebrow: 'New', heading: 'Dropshipping services', columns: '3',
+        items: DROPSHIPPING.map((x) => ({ title: x.pillar ? 'Dropshipping Sales Partner' : x.name, url: `/marketplace/${x.slug}`, text: x.sub.split('. ')[0].replace(/\.$/, '') + '.', icon: x.icon })) } });
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), hub.id]);
+    }
+  }
+  const home = await one<any>("SELECT id, sections FROM pages WHERE slug = ''");
+  if (home) {
+    const secs: any[] = j(home.sections) || [];
+    const faq = secs.find((x) => x.type === 'faq');
+    if (!faq) {
+      const at = secs.findIndex((x) => x.type === 'cta');
+      secs.splice(at >= 0 ? at : secs.length, 0, { id: newId('s_'), type: 'faq', data: { bg: 'white', heading: 'Frequently asked questions', items: HOME_FAQ.map((x) => ({ ...x })) } });
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
+    } else if (!(faq.data?.items || []).some((i: any) => /royalty/i.test(i.q + i.a))) {
+      faq.data.items = [...(faq.data.items || []), HOME_FAQ[HOME_FAQ.length - 1]];
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
+    }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_drop_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** Long-form blog posts (where a post still has its original short body) and facts-only "At a glance" boxes on case studies. Runs once. */

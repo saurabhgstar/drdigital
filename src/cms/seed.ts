@@ -1,4 +1,5 @@
 import type { CodeSettings, SeoSettings, SiteSettings } from './schema';
+import { HOME_FAQ } from './expansion/home-faq';
 
 let n = 0;
 const sid = () => `s${(++n).toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -182,6 +183,7 @@ export function seedPages() {
       S('cards', { bg: 'white', eyebrow: 'Why Dr. Digital Ads', heading: 'A partner that treats your growth like its own', text: 'Integrity, dedication and collaboration sit at the core of everything we do. A subsidiary of Gstar Infotech, we combine a US presence with a skilled delivery team in India, so you get senior strategy and round-the-clock execution.', columns: '2', numbered: false, items: [{ icon: 'shield', title: 'Certified Google & Meta experts', text: 'Thousands of campaigns managed by a team that knows the platforms inside out.' }, { icon: 'clock', title: '24/7 support', text: 'A dedicated account manager plus round-the-clock help across US and India time zones.' }, { icon: 'eye', title: 'Transparent and ethical', text: 'Honest reporting, clear pricing and absolutely no hidden costs.' }, { icon: 'trend', title: 'Built for long-term growth', text: 'Industry-specific strategies designed for results that last, not quick spikes.' }] }),
       S('split', { bg: 'light', eyebrow: 'Local SEO', heading: 'Own the map in your city', text: 'When nearby customers search "near me", your business should be the first one they call. We get you into Google\'s local 3-pack and keep you there.', bullets: ['Google Business Profile setup and optimization', 'Local citations and map listings', 'Review generation and reputation management', 'Location pages for every city you serve', 'Monthly local ranking reports'].map((text) => ({ text })), buttonText: 'Get found locally', buttonLink: '/services/seo', imageSide: 'right' }),
       S('testimonials', { bg: 'light', eyebrow: 'Testimonials', heading: 'What our clients say', linkText: 'See all reviews →', link: '/portfolio', items: QUOTES }),
+      S('faq', { bg: 'white', heading: 'Frequently asked questions', items: HOME_FAQ.map((x) => ({ ...x })) }),
       S('cta', { style: 'dark', heading: 'Ready to grow your business?', text: 'Get a free, no-obligation proposal with a custom growth plan for your brand. No hidden costs, ever.', buttonText: 'Get My Free Proposal →', buttonLink: '/contact' }),
     ],
   };

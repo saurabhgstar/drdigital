@@ -10,7 +10,7 @@ const sec = (ms: number) => (ms / 1000).toFixed(1) + ' s';
 
 const NAV: [string, string][] = [
   ['overview', 'Overview'], ['issues', 'Issues'], ['onpage', 'On-page SEO'], ['content', 'Content & keywords'],
-  ['links', 'Links & images'], ['technical', 'Technical & security'], ['speed', 'Speed & mobile'], ['ai', 'AI search readiness'], ['backlinks', 'Backlinks & rankings'],
+  ['links', 'Links & images'], ['technical', 'Technical & security'], ['speed', 'Speed & mobile'], ['ai', 'AI search readiness'], ['traffic', 'Traffic & audience'], ['backlinks', 'Backlinks & rankings'],
 ];
 
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
@@ -23,6 +23,11 @@ function Section({ id, title, sub, children }: { id: string; title: string; sub?
       {children}
     </section>
   );
+}
+
+function popLabel(rank: number | null | undefined) {
+  if (!rank) return 'Not in the top 1M sites (Tranco)';
+  return rank <= 10000 ? 'Top 10K worldwide (Tranco)' : rank <= 100000 ? 'Top 100K worldwide (Tranco)' : rank <= 500000 ? 'Top 500K worldwide (Tranco)' : 'Top 1M worldwide (Tranco)';
 }
 
 function Tile({ label, value, note, color }: { label: string; value: ReactNode; note?: ReactNode; color?: string }) {
@@ -110,6 +115,9 @@ export default function FullReport({ id, r, unlocked, autoOpenPdf, teamTools }: 
   const mobile = r.pagespeed.mobile;
   const bl = r.backlinks;
   const blOk = bl.connected && !bl.error;
+  const tr = r.traffic;
+  const trOk = !!(tr?.estimates?.connected && !tr.estimates.error && tr.estimates.countries.length);
+  const topC = trOk ? [...tr!.estimates!.countries].sort((a, b) => (b.organic || 0) - (a.organic || 0))[0] : null;
   const needNew = <p className="muted" style={{ margin: 0 }}>This section is available on reports created after our December 2026 update. <a href="/seo-analyzer">Run a new check</a> to see it.</p>;
   const tLen = d?.serp.title.length ?? 0;
   const dLen = d?.serp.description.length ?? 0;
@@ -360,6 +368,51 @@ export default function FullReport({ id, r, unlocked, autoOpenPdf, teamTools }: 
             </div>
             {d && d.schemaTypes.length > 0 && <div style={{ marginTop: 14 }}><b className="small">Schema types found: </b>{d.schemaTypes.map((t) => <span key={t} className="chip" style={{ marginRight: 6 }}>{t}</span>)}</div>}
           </Section>
+
+          {tr && (
+            <Section id="traffic" title="Traffic & audience" sub="Estimates and signals, clearly marked. These are not your Google Analytics numbers">
+              {trOk ? (
+                <>
+                  <div className="rep-tiles">
+                    <Tile label="Est. monthly search visits" value={fmt(tr.estimates!.total || 0)} note="Organic, 6 main markets" />
+                    <Tile label="Top market" value={topC ? topC.name : '—'} note={topC ? `${fmt(topC.organic || 0)} est. visits/mo` : undefined} />
+                    <Tile label="Global popularity" value={tr.tranco?.rank ? `#${fmt(tr.tranco.rank)}` : '—'} note={popLabel(tr.tranco?.rank)} />
+                    <Tile label="Real-user data (Google)" value={tr.crux ? 'Yes' : tr.crux === false ? 'No' : '—'} note={tr.crux ? 'Enough Chrome visitors' : 'Low or unknown traffic'} />
+                  </div>
+                  <div className="scroll-x" style={{ marginTop: 14 }}>
+                    <table className="t" style={{ minWidth: 520 }}>
+                      <thead><tr><th>Country</th><th className="r">Est. search visits / mo</th><th className="r">Ranking keywords</th><th className="r">Est. paid visits / mo</th><th style={{ width: '30%' }}>Share</th></tr></thead>
+                      <tbody>{[...tr.estimates!.countries].sort((a, b) => (b.organic || 0) - (a.organic || 0)).map((c) => {
+                        const share = tr.estimates!.total ? Math.round(((c.organic || 0) / tr.estimates!.total) * 100) : 0;
+                        return <tr key={c.code}><td style={{ fontWeight: 600 }}>{c.name}</td><td className="r">{c.organic != null ? fmt(c.organic) : '–'}</td><td className="r">{c.keywords != null ? fmt(c.keywords) : '–'}</td><td className="r">{c.paid != null ? fmt(c.paid) : '–'}</td>
+                          <td><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1, height: 8, borderRadius: 4, background: '#E8ECF6', overflow: 'hidden' }}><span style={{ display: 'block', width: `${share}%`, height: '100%', background: '#3952A5' }} /></span><span className="small muted" style={{ width: 34, textAlign: 'right' }}>{share}%</span></div></td></tr>;
+                      })}</tbody>
+                    </table>
+                  </div>
+                  <p className="muted small" style={{ margin: '10px 0 0', lineHeight: 1.6 }}>Source: DataForSEO Labs (Google). Visits are estimated from the keywords the site ranks for and their search volumes. Direct, social, referral and email traffic is not included.</p>
+                </>
+              ) : (
+                <div className="rep-tiles">
+                  <Tile label="Global popularity" value={tr.tranco?.rank ? `#${fmt(tr.tranco.rank)}` : '—'} note={popLabel(tr.tranco?.rank)} />
+                  <Tile label="Real-user data (Google)" value={tr.crux ? 'Yes' : tr.crux === false ? 'No' : '—'} note={tr.crux ? 'Enough Chrome visitors to measure' : tr.crux === false ? 'Too few visitors to measure' : 'Speed test unavailable'} />
+                  <Tile label="Target markets found" value={tr.markets.length || '—'} note="From signals on the page" />
+                </div>
+              )}
+              <h3 style={{ fontSize: 16, margin: '18px 0 8px' }}>Likely target markets</h3>
+              {tr.markets.length ? (
+                <div style={{ display: 'grid', gap: 8 }}>{tr.markets.map((m) => <div key={m.name} className="small" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}><b style={{ minWidth: 150 }}>{m.name}</b>{m.signals.map((x) => <span key={x} className="chip">{x}</span>)}</div>)}</div>
+              ) : <p className="muted small" style={{ margin: 0 }}>The page gives no clear country signals (country domain, hreflang, local phone numbers, currency or address in schema). Adding them helps Google show the site in the right country.</p>}
+              {!trOk && (
+                <div className="rep-cta" style={{ marginTop: 16 }}>
+                  <div>
+                    <b style={{ fontSize: 17 }}>Want estimated visits by country?</b>
+                    <p className="muted small" style={{ margin: '6px 0 0', lineHeight: 1.6 }}>{tr.estimates?.error ? 'Traffic estimates could not be loaded right now, so they are left out rather than guessed.' : 'Country-by-country traffic estimates and competitor comparisons are part of our full audit, sent within 24 hours.'}</p>
+                  </div>
+                  <PdfButton id={id} unlocked={false} mode="review" label="Get the full audit free" className="btn btn-red" />
+                </div>
+              )}
+            </Section>
+          )}
 
           <Section id="backlinks" title="Backlinks & rankings" sub={blOk ? `Source: DataForSEO, Google ${bl.locationName}` : undefined}>
             {blOk ? (

@@ -237,6 +237,25 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
             </View>
           )}
 
+          {r.traffic && (
+            <View>
+              <Text style={s.h2}>Traffic & audience (estimates)</Text>
+              {r.traffic.estimates?.connected && !r.traffic.estimates.error && r.traffic.estimates.countries.length > 0 && (
+                <View>
+                  <View style={s.row}><Text style={[s.th, { flex: 3 }]}>Country</Text><Text style={[s.th, { flex: 2, textAlign: 'right' }]}>Est. search visits/mo</Text><Text style={[s.th, { flex: 2, textAlign: 'right' }]}>Ranking keywords</Text></View>
+                  {[...r.traffic.estimates.countries].sort((a, b) => (b.organic || 0) - (a.organic || 0)).map((c) => (
+                    <View key={c.code} style={s.row} wrap={false}><Text style={[s.td, { flex: 3 }]}>{c.name}</Text><Text style={[s.td, { flex: 2, textAlign: 'right' }]}>{c.organic != null ? c.organic.toLocaleString('en-US') : '–'}</Text><Text style={[s.td, { flex: 2, textAlign: 'right' }]}>{c.keywords != null ? c.keywords.toLocaleString('en-US') : '–'}</Text></View>
+                  ))}
+                  <Text style={{ fontSize: 8, color: C.muted, marginTop: 4 }}>Source: DataForSEO Labs. Organic search visits only, estimated from rankings and search volumes.</Text>
+                </View>
+              )}
+              <Text style={[s.p, { fontSize: 9, marginTop: 6 }]}>
+                {`Global popularity: ${r.traffic.tranco?.rank ? '#' + r.traffic.tranco.rank.toLocaleString('en-US') + ' (Tranco list)' : 'not in the top 1 million sites (Tranco list)'}. Google real-user data: ${r.traffic.crux ? 'available' : r.traffic.crux === false ? 'not available (too few Chrome visitors)' : 'unknown'}.`}
+              </Text>
+              <Text style={[s.p, { fontSize: 9 }]}>{r.traffic.markets.length ? 'Likely target markets: ' + r.traffic.markets.map((m) => `${m.name} (${m.signals.join(', ')})`).join('; ') + '.' : 'No clear country signals found on the page.'}</Text>
+            </View>
+          )}
+
           <Text style={s.h2}>What is already working ({passed.length})</Text>
           <Text style={[s.p, { fontSize: 9 }]}>{passed.map((c) => c.title).join(' · ')}</Text>
 

@@ -24,7 +24,7 @@ const svcUrl = (s: SvcRow) => `/services/${s.slug}`;
 const mktUrl = (s: SvcRow) => (s.slug === 'marketplace' ? '/marketplace' : `/marketplace/${s.slug}`);
 
 /* ---------------- Service & marketplace pages ---------------- */
-function servicePage(s: SvcRow, opts: { base: 'services' | 'marketplace'; steps: [string, string][]; related: SvcRow[]; contact: string; sort: number; published: boolean; eyebrow: string }): NewPage {
+export function servicePage(s: SvcRow, opts: { base: 'services' | 'marketplace'; steps: [string, string][]; related: SvcRow[]; contact: string; sort: number; published: boolean; eyebrow: string }): NewPage {
   const url = opts.base === 'services' ? svcUrl : mktUrl;
   const inc = s.inc.map(split);
   return {

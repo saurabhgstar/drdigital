@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio';
 import { normalizeUrl, safeFetch } from '../ssrf';
 import { runPageSpeed } from './pagespeed';
 import { getBacklinkData, locationName } from './dataforseo';
+import { getTrafficEstimates, getTranco, marketSignals } from './traffic';
 import { collectDetails } from './details';
 import { areaResults } from './areas';
 import { CATEGORY_LABELS, type AnalysisResult, type Category, type Check, type Metric, type Status } from './types';
@@ -35,6 +36,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
   // Run slow external lookups in parallel while we check the page
   const psiPromise = Promise.allSettled([runPageSpeed(page.url, 'mobile'), runPageSpeed(page.url, 'desktop')]);
   const blPromise = getBacklinkData(host, loc);
+  const trafficPromise = Promise.all([getTrafficEstimates(host).catch(() => undefined), getTranco(host)]);
 
   // ---------- 2. Technical ----------
   const ok = page.status >= 200 && page.status < 300;
@@ -520,8 +522,11 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     sitemap: sitemapFound ? { url: sitemapFound, count: sitemapCount, isIndex: sitemapIsIndex } : null,
   });
 
+  const [estimates, tranco] = await trafficPromise;
+  const traffic = { estimates, tranco, crux: mobile ? mobile.fieldCategory != null : null, markets: marketSignals($, html, host) };
+
   return {
-    details,
+    details, traffic,
     version: 1, url: start.toString(), finalUrl: page.url, host, checkedAt: new Date().toISOString(),
     location: locationName(loc), keyword, score, categoryScores, counts, checks, metrics,
     pagespeed: { mobile, desktop, error: mobile ? undefined : psiError }, backlinks, quickWins, summary,

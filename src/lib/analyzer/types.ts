@@ -54,6 +54,14 @@ export interface BacklinkData {
   fetchedAt?: string;
 }
 
+export interface TrafficData {
+  estimates?: { connected: boolean; error?: string; countries: { code: string; name: string; organic: number | null; paid: number | null; keywords: number | null }[]; total?: number | null };
+  tranco?: { rank: number | null; date?: string } | null;
+  /** true when Google has real Chrome user data (CrUX) for the page */
+  crux: boolean | null;
+  markets: { name: string; signals: string[] }[];
+}
+
 export interface PageDetails {
   serp: { title: string; description: string; displayUrl: string };
   headings: { level: number; text: string }[];
@@ -99,4 +107,6 @@ export interface AnalysisResult {
   summary: string;
   /** Added in v2 reports; older reports do not have it */
   details?: PageDetails;
+  /** Added Dec 2026 */
+  traffic?: TrafficData;
 }

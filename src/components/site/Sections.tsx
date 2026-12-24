@@ -2,6 +2,7 @@
 import { useId } from 'react';
 import Link from 'next/link';
 import Icon from '../../cms/Icon';
+import GrowthArt from './HeroArt';
 import type { Section } from '../../cms/schema';
 import { getSettings, listPosts, listServices, getDraftPaths } from '../../lib/cms';
 import { renderMarkdown, readingTime } from '../../lib/markdown';
@@ -46,7 +47,8 @@ function Head({ d, center, dark }: { d: any; center?: boolean; dark?: boolean })
 
 async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
   const stats = list(d.cardStats), badges = list(d.badges), bullets = list(d.bullets);
-  const side = has(d.image) || bullets.length || has(d.cardValue);
+  const art = !has(d.image) && d.visual === 'growth';
+  const side = has(d.image) || art || bullets.length || has(d.cardValue);
   const bulletCard = (floating: boolean) => (
     <div className={floating ? 'hero-float' : 'hero-list'}>
       <b style={{ font: '700 18px var(--head)' }}>{d.cardTitle || 'What you get'}</b>
@@ -90,7 +92,7 @@ async function Hero({ d, ctx }: { d: any; ctx: Ctx }) {
                   : <img src={d.image} alt="" className={/\.svg($|\?)/.test(d.image) ? 'art' : 'photo'} />}
                 {bullets.length > 0 && bulletCard(true)}
               </div>
-            ) : bullets.length ? bulletCard(false) : (
+            ) : art ? <GrowthArt /> : bullets.length ? bulletCard(false) : (
               <div style={{ background: 'var(--ink)', color: '#fff', borderRadius: 24, padding: 28, boxShadow: '0 30px 60px rgba(18,27,69,.25)' }}>
                 <div className="small" style={{ color: '#9aa5c9' }}>{d.cardTitle}</div>
                 <div style={{ font: '800 44px var(--head)', marginTop: 6 }}>{d.cardValue}</div>

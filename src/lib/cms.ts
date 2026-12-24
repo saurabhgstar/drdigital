@@ -30,7 +30,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); await migrateLaunchContent(); return migrateDropshipping(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); await migrateLaunchContent(); await migrateDropshipping(); return migrateHeroArt(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -56,6 +56,7 @@ async function seed() {
   await migrateCopyFixes();
   await migrateLaunchContent();
   await migrateDropshipping();
+  await migrateHeroArt();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -461,6 +462,21 @@ async function migrateDropshipping() {
     }
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_drop_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Home hero: show the growth dashboard illustration instead of the stats card (only if no image was chosen). Runs once. */
+async function migrateHeroArt() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_heroart_v1'])) return;
+  const home = await one<any>("SELECT id, sections FROM pages WHERE slug = ''");
+  if (home) {
+    const secs: any[] = j(home.sections) || [];
+    const hero = secs.find((x) => x.type === 'hero');
+    if (hero && !hero.data?.image && !hero.data?.visual) {
+      hero.data.visual = 'growth';
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), home.id]);
+    }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_heroart_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** Long-form blog posts (where a post still has its original short body) and facts-only "At a glance" boxes on case studies. Runs once. */

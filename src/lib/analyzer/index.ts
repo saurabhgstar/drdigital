@@ -94,7 +94,7 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     robotsOk = r.status === 200 && !/<html/i.test(r.body.slice(0, 500));
     robotsTxt = robotsOk ? r.body : '';
   } catch { /* ignore */ }
-  const blocksAll = /user-agent:\s*\*[\s\S]*?\n\s*disallow:\s*\/\s*(\n|$)/i.test(robotsTxt);
+  const blocksAll = robotsBlocksAll(robotsTxt);
   add({
     id: 'robots', category: 'technical', weight: blocksAll ? 5 : 2,
     title: !robotsOk ? 'robots.txt is missing' : blocksAll ? 'robots.txt blocks the whole website' : 'robots.txt found',
@@ -532,4 +532,29 @@ export async function analyze(input: AnalyzeInput): Promise<AnalysisResult> {
     location: locationName(loc), keyword, score, categoryScores, counts, checks, metrics,
     pagespeed: { mobile, desktop, error: mobile ? undefined : psiError }, backlinks, quickWins, summary,
   };
+}
+
+/** True only when the group that applies to all crawlers (User-agent: *) disallows the whole site and allows nothing back. */
+function robotsBlocksAll(txt: string) {
+  const groups: { agents: string[]; rules: { type: string; path: string }[] }[] = [];
+  let cur: (typeof groups)[number] | null = null;
+  let lastWasAgent = false;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    const m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    if (!m) continue;
+    const key = m[1].toLowerCase(), val = m[2].trim();
+    if (key === 'user-agent') {
+      if (!cur || !lastWasAgent) { cur = { agents: [], rules: [] }; groups.push(cur); }
+      cur.agents.push(val.toLowerCase());
+      lastWasAgent = true;
+    } else {
+      lastWasAgent = false;
+      if (cur && (key === 'disallow' || key === 'allow')) cur.rules.push({ type: key, path: val });
+    }
+  }
+  const star = groups.filter((g) => g.agents.includes('*'));
+  if (!star.length) return false;
+  const rules = star.flatMap((g) => g.rules);
+  return rules.some((r) => r.type === 'disallow' && r.path === '/') && !rules.some((r) => r.type === 'allow' && r.path && r.path !== '');
 }

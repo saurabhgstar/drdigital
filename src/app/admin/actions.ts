@@ -177,3 +177,23 @@ export async function deleteReportFile(fd: FormData) {
   await q('DELETE FROM report_files WHERE id = $1', [String(fd.get('id'))]);
   back(`/admin/clients/${f.client_id}`, 'File removed.');
 }
+
+/** Delete every ticked lead (checkboxes "ids"). Admins only; cannot be undone. */
+export async function deleteLeads(fd: FormData) {
+  await requireUser(['admin']);
+  const ids = fd.getAll('ids').map((v) => String(v || '').trim()).filter((v) => /^[\w-]{1,80}$/.test(v));
+  const unique = Array.from(new Set(ids));
+  if (!unique.length) back('/admin/leads', 'Tick at least one lead to delete.', 'err');
+  await q('DELETE FROM leads WHERE id = ANY($1::text[])', [unique]);
+  revalidatePath('/admin/leads');
+  back('/admin/leads', unique.length === 1 ? 'Lead deleted.' : `${unique.length} leads deleted.`);
+}
+
+/** Delete a single lead from its row's own button, whatever else is ticked. Admins only. */
+export async function deleteLead(id: string) {
+  await requireUser(['admin']);
+  if (!/^[\w-]{1,80}$/.test(id)) back('/admin/leads', 'Lead not found.', 'err');
+  await q('DELETE FROM leads WHERE id = $1', [id]);
+  revalidatePath('/admin/leads');
+  back('/admin/leads', 'Lead deleted.');
+}

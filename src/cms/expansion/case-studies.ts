@@ -23,6 +23,7 @@ const SVC: Record<Svc, { name: string; url: string; icon: string }> = {
 export interface CaseStudy {
   slug: string; name: string; short?: string; url: string; domain: string;
   industry: string; location: string; platform?: string; category: string;
+  market?: [string, string];
   services: Svc[];
   headline: string; summary: string; about: string; brief: string;
   work: { svc: Svc; title?: string; text: string }[];
@@ -272,7 +273,37 @@ CASE_STUDIES.push(
   },
 );
 
-export const caseUrl =(c: CaseStudy) => `/case-studies/${c.slug}`;
+const GLANCE: Record<string, [string, string]> = {
+  'safety-xpress': ['Australia', 'Market covered'],
+  'astro-nupur': ['India + global', 'Clients served'],
+  'amat': ['New York', 'Enrolment market'],
+  'derma-with-me': ['Clinic + online', 'Consultation channels'],
+  'kalki-fashion': ['Worldwide', 'Shipping markets'],
+  'the-mola-fashion': ['4 countries', 'US, UK, UAE & India'],
+  'naaz-by-nazia': ['2 countries', 'USA & Canada'],
+  'gempundit': ['Worldwide', 'Markets served'],
+  'gemsroot': ['Worldwide', 'Shipping markets'],
+  'icfm-india': ['Delhi + online', 'Classroom & online courses'],
+  'masterclass-space': ['India & Singapore', 'Offices, families worldwide'],
+  'conduct-exam': ['B2B', 'Institutions & hiring teams'],
+  'intaglio-solutions': ['Delhi + online', 'Classroom, online & app'],
+  'visaskart': ['By destination', 'Country-wise campaigns'],
+};
+
+/** Facts-only highlights shown until real, client-approved performance numbers are added in the admin. */
+export function caseGlance(c: CaseStudy) {
+  const m = c.market || GLANCE[c.slug];
+  return [
+    { value: String(c.services.length), label: c.services.length === 1 ? 'Service delivered' : 'Services under one team' },
+    ...(m ? [{ value: m[0], label: m[1] }] : []),
+    c.platform ? { value: c.platform, label: 'Platform' } : { value: '1', label: 'Dedicated account manager' },
+    { value: 'Monthly', label: 'Reporting & reviews' },
+  ];
+}
+export const GLANCE_HEADING = 'At a glance';
+export const GLANCE_NOTE = "Detailed performance figures are shared on request, with the client's permission.";
+
+export const caseUrl = (c: CaseStudy) => `/case-studies/${c.slug}`;
 export const caseImage = (c: CaseStudy) => `/case-studies/${c.slug}.webp`;
 export const caseThumb = (c: CaseStudy) => `/case-studies/${c.slug}-thumb.webp`;
 export const caseServiceNames = (c: CaseStudy) => c.services.map((s) => SVC[s].name);
@@ -310,7 +341,7 @@ export function caseStudyPage(c: CaseStudy, sort: number) {
         image: caseImage(c), primaryText: 'Get a free proposal →', primaryLink: '/contact', secondaryText: 'All case studies', secondaryLink: '/portfolio', badges: [], cardStats: [], bullets: [] }),
       S('caseOverview', { bg: 'white', client: c.name, industry: c.industry, location: c.location, platform: c.platform || '', website: c.url,
         services: c.services.map((s) => ({ name: SVC[s].name, link: SVC[s].url })),
-        aboutHeading: 'About the client', about: c.about, briefHeading: 'The brief', brief: c.brief, results: [] }),
+        aboutHeading: 'About the client', about: c.about, briefHeading: 'The brief', brief: c.brief, resultsHeading: GLANCE_HEADING, resultsNote: GLANCE_NOTE, results: caseGlance(c) }),
       S('cards', { bg: 'light', eyebrow: 'What we did', heading: c.work.length > 1 ? 'The work, channel by channel' : 'The work', columns: c.work.length >= 7 ? '4' : c.work.length % 3 === 0 ? '3' : '2', numbered: false,
         items: c.work.map((w) => ({ icon: SVC[w.svc].icon, title: w.title || SVC[w.svc].name, text: w.text })) }),
       S('steps', { bg: 'white', eyebrow: 'How we worked', heading: 'Our approach', items: [

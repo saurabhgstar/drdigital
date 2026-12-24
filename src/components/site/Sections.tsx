@@ -389,7 +389,11 @@ function CaseOverview({ d }: { d: any }) {
           {has(d.about) && <><h2 className="h3">{d.aboutHeading || 'About the client'}</h2><p>{d.about}</p></>}
           {has(d.brief) && <><h2 className="h3">{d.briefHeading || 'The brief'}</h2><p>{d.brief}</p></>}
           {results.length > 0 && (
-            <div className="case-results">{results.map((r, i) => <div key={i}><div className="big-num">{r.value}</div><div className="muted small">{r.label}</div></div>)}</div>
+            <>
+              {has(d.resultsHeading) && <h2 className="h3">{d.resultsHeading}</h2>}
+              <div className="case-results">{results.map((r, i) => <div key={i}><div className="big-num">{r.value}</div><div className="muted small">{r.label}</div></div>)}</div>
+              {has(d.resultsNote) && <p className="case-note">{d.resultsNote}</p>}
+            </>
           )}
         </div>
       </div>

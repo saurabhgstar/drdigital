@@ -8,7 +8,8 @@ import { themeFor, illustration, whySection } from '../cms/expansion/visuals';
 import { buildFinalPages, FINAL_PUBLISH } from '../cms/expansion/finish';
 import { PAGE_SEO, POST_SEO, POST_TITLES } from '../cms/expansion/seo';
 import { SEED_POSTS } from '../cms/seedPosts';
-import { caseStudyPages, caseCards, portfolioSections } from '../cms/expansion/case-studies';
+import { caseStudyPages, caseCards, portfolioSections, CASE_STUDIES, caseGlance, GLANCE_HEADING, GLANCE_NOTE } from '../cms/expansion/case-studies';
+import { LONG_POSTS } from '../cms/expansion/blog-long';
 import { royaltyPage } from '../cms/expansion/referral';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
 
@@ -27,7 +28,7 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); return migrateCopyFixes(); }
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); return migrateLaunchContent(); }
   await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
@@ -51,6 +52,7 @@ async function seed() {
   await migrateRoyalty();
   await migrateGstar();
   await migrateCopyFixes();
+  await migrateLaunchContent();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -412,6 +414,28 @@ async function migrateCasesV2() {
     await q("UPDATE settings SET value = $1 WHERE key = 'site'", [JSON.stringify(site)]);
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_cases_v2', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Long-form blog posts (where a post still has its original short body) and facts-only "At a glance" boxes on case studies. Runs once. */
+async function migrateLaunchContent() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_launch_v1'])) return;
+  for (const p of SEED_POSTS) {
+    const long = LONG_POSTS[p.slug];
+    if (!long) continue;
+    const row = await one<any>('SELECT id, body FROM posts WHERE slug = $1', [p.slug]);
+    if (row && String(row.body || '').trim() === String(p.body).trim()) await q('UPDATE posts SET body = $1 WHERE id = $2', [long, row.id]);
+  }
+  for (const c of CASE_STUDIES) {
+    const row = await one<any>('SELECT id, sections FROM pages WHERE slug = $1', [`case-studies/${c.slug}`]);
+    if (!row) continue;
+    const secs: any[] = j(row.sections) || [];
+    const ov = secs.find((x) => x.type === 'caseOverview');
+    if (ov && !(ov.data?.results || []).some((r: any) => String(r.value || '').trim())) {
+      ov.data = { ...ov.data, resultsHeading: GLANCE_HEADING, resultsNote: GLANCE_NOTE, results: caseGlance(c) };
+      await q('UPDATE pages SET sections = $1 WHERE id = $2', [JSON.stringify(secs), row.id]);
+    }
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_launch_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** Pre-launch copy check: soften two lines on the home page that read like guarantees. Runs once. */

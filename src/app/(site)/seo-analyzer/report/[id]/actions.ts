@@ -5,6 +5,7 @@ import { q, one, newId } from '../../../../../lib/db';
 import { getUser, isTeam } from '../../../../../lib/auth';
 import { rateLimit } from '../../../../../lib/rateLimit';
 import { headers } from 'next/headers';
+import { notifyLead } from '../../../../../lib/mailer';
 
 export async function attachToClient(fd: FormData) {
   const user = await getUser();
@@ -29,5 +30,6 @@ export async function submitLead(fd: FormData) {
   if (!rateLimit(`lead:${ip}`, 10, 60 * 60 * 1000)) redirect(`${base}/${parsed.data.id}?lead=1`);
   const a = await one<any>('SELECT url FROM analyses WHERE id = $1', [parsed.data.id]);
   await q('INSERT INTO leads (id, analysis_id, name, email, phone, website) VALUES ($1,$2,$3,$4,$5,$6)', [newId('l_'), a ? parsed.data.id : null, parsed.data.name, parsed.data.email, parsed.data.phone ?? null, a?.url ?? null]);
+  notifyLead({ name: parsed.data.name, email: parsed.data.email, phone: parsed.data.phone, website: a?.url, source: 'report', message: 'Requested a call about their Website Analyzer report.' });
   redirect(`${base}/${parsed.data.id}?lead=1`);
 }

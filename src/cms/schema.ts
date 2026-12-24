@@ -112,7 +112,7 @@ export const SECTIONS: SectionDef[] = [
     fields: [T('client', 'Client name'), T('industry', 'Industry'), T('location', 'Location / market'), T('platform', 'Platform (optional)'), URL_('website', 'Client website'),
       { key: 'services', label: 'Services delivered', type: 'list', itemLabel: 'service', fields: [T('name', 'Service'), URL_('link', 'Link (optional)')] },
       T('aboutHeading', 'About heading'), TA('about', 'About the client'), T('briefHeading', 'Brief heading'), TA('brief', 'The brief / challenge'),
-      { key: 'results', label: 'Results (only real, client-approved numbers; hidden when empty)', type: 'list', itemLabel: 'result', fields: [T('value', 'Number e.g. +120%'), T('label', 'Label e.g. Organic traffic')] }, BG],
+      T('resultsHeading', 'Results heading (e.g. At a glance / Results)'), TA('resultsNote', 'Note under the results (optional)'), { key: 'results', label: 'Results (only real, client-approved numbers; hidden when empty)', type: 'list', itemLabel: 'result', fields: [T('value', 'Number e.g. +120%'), T('label', 'Label e.g. Organic traffic')] }, BG],
     defaults: { bg: 'white', services: [], results: [] },
   },
   {

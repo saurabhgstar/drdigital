@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { q } from '../../../lib/db';
 import { requireUser } from '../../../lib/auth';
+import { mailConfigured } from '../../../lib/mailer';
 
 export const metadata = { title: 'Leads' };
 
@@ -11,6 +12,11 @@ export default async function Leads() {
     <>
       <h1 style={{ fontSize: 28, marginBottom: 6 }}>Leads</h1>
       <p className="muted" style={{ marginTop: 0 }}>Contact form enquiries, PDF report downloads and expert review requests from the website analyzer. Promise: reply within 24 hours.</p>
+      <p className="small" style={{ marginTop: 0 }}>
+        {mailConfigured()
+          ? <span className="pill pass">Email alerts on: each new lead is emailed to {process.env.LEAD_NOTIFY_TO || 'the first site email'}</span>
+          : <span className="pill info">Email alerts off: add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and LEAD_NOTIFY_TO in Hostinger&apos;s Node.js environment variables to get an email for every new lead.</span>}
+      </p>
       <div className="card scroll-x">
         <table className="t" style={{ minWidth: 900 }}>
           <thead><tr><th>Received</th><th>From</th><th>Name</th><th>Email</th><th>Phone</th><th>Website</th><th>Details</th><th></th></tr></thead>

@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { one, q, newId } from '../../../../../lib/db';
 import { rateLimit } from '../../../../../lib/rateLimit';
+import { notifyLead } from '../../../../../lib/mailer';
 
 export const runtime = 'nodejs';
 
@@ -29,6 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const message = [d.company ? `Company: ${d.company}` : null, d.source === 'review' ? 'Asked for a free expert review.' : d.review ? 'Downloaded the PDF and asked for a free fix plan.' : 'Downloaded the PDF.'].filter(Boolean).join('\n');
   await q('INSERT INTO leads (id, analysis_id, name, email, phone, website, source, message) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
     [leadId, id, d.name, d.email, d.phone, a.url, d.source === 'review' ? 'review' : 'pdf', message]);
+  notifyLead({ name: d.name, email: d.email, phone: d.phone, website: a.url, source: d.source === 'review' ? 'review' : 'pdf', message });
   const res = NextResponse.json({ ok: true });
   res.cookies.set(`dda_pdf_${id}`, leadId, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 90 });
   return res;

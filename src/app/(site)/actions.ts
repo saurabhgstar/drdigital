@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { z } from 'zod';
 import { q, newId } from '../../lib/db';
 import { rateLimit } from '../../lib/rateLimit';
+import { notifyLead } from '../../lib/mailer';
 
 const Contact = z.object({
   name: z.string().trim().min(1).max(80),
@@ -30,5 +31,6 @@ export async function submitContact(fd: FormData) {
   const source = ({ agency: 'contact', proposal: 'proposal', marketplace: 'marketplace', academy: 'academy', referral: 'referral' } as Record<string, string>)[type] || 'contact';
   const message = [d.company && `${type === 'referral' ? 'Profession / company' : 'Company'}: ${d.company}`, d.budget && `Budget: ${d.budget}`, d.message].filter(Boolean).join('\n');
   await q('INSERT INTO leads (id, name, email, phone, website, source, message, service) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [newId('l_'), d.name, d.email, d.phone || null, d.website || null, source, message || null, services || null]);
+  notifyLead({ name: d.name, email: d.email, phone: d.phone, website: d.website, source, message, service: services, page: back });
   redirect(`${back}?sent=1`);
 }

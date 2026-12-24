@@ -10,7 +10,7 @@ export async function runPageSpeed(url: string, strategy: 'mobile' | 'desktop'):
   if (process.env.PAGESPEED_API_KEY) api.searchParams.set('key', process.env.PAGESPEED_API_KEY);
 
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 60000);
+  const t = setTimeout(() => ctrl.abort(), 90000);
   let json: any;
   try {
     const res = await fetch(api, { signal: ctrl.signal });

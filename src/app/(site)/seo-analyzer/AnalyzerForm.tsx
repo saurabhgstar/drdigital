@@ -6,6 +6,11 @@ const STEPS = ['Fetching your page', 'Checking robots.txt and sitemap', 'Running
 
 const AI_STEPS = ['Fetching your homepage', 'Checking technical SEO', 'Measuring speed and Core Web Vitals', 'Testing the mobile experience', 'Checking AI search readiness', 'Writing your recommendations'];
 
+async function readJson(res: Response): Promise<any> {
+  const text = await res.text();
+  try { return JSON.parse(text); } catch { throw new Error('The server is busy right now. Please try again in a minute.'); }
+}
+
 /** simple: one website box only (AI Website Checker). reportPath: where the finished report opens. */
 export default function AnalyzerForm({ locations, simple = false, reportPath = '/seo-analyzer/report', buttonText = 'Analyze' }: { locations: { id: string; name: string }[]; simple?: boolean; reportPath?: string; buttonText?: string }) {
   const steps = simple ? AI_STEPS : STEPS;
@@ -19,7 +24,7 @@ export default function AnalyzerForm({ locations, simple = false, reportPath = '
 
   useEffect(() => {
     if (!busy) return;
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), 6000);
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), 9000);
     return () => clearInterval(t);
   }, [busy, steps.length]);
 
@@ -41,9 +46,17 @@ export default function AnalyzerForm({ locations, simple = false, reportPath = '
     setStep(0);
     try {
       const res = await fetch('/api/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url, keyword, location }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
-      router.push(`${reportPath}/${data.id}`);
+      const data = await readJson(res);
+      if (!res.ok || !data.job) throw new Error(data.error || 'Something went wrong. Please try again.');
+      // Poll until the background analysis finishes (up to 4 minutes)
+      for (let i = 0; i < 120; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        let st: any;
+        try { st = await readJson(await fetch(`/api/analyze?job=${encodeURIComponent(data.job)}`, { cache: 'no-store' })); } catch { continue; }
+        if (st.status === 'done' && st.id) return router.push(`${reportPath}/${st.id}`);
+        if (st.status === 'error') throw new Error(st.error || 'We could not analyze that website.');
+      }
+      throw new Error('This is taking longer than usual. Please try again in a minute.');
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -60,7 +73,7 @@ export default function AnalyzerForm({ locations, simple = false, reportPath = '
         <div style={{ height: 8, background: '#e9edf9', borderRadius: 999, marginTop: 18, overflow: 'hidden' }}>
           <div style={{ height: '100%', width: `${Math.round(((step + 1) / steps.length) * 100)}%`, background: 'var(--blue)', transition: 'width .5s' }} />
         </div>
-        <p className="muted small" style={{ margin: '12px 0 0' }}>{steps[step]}… This usually takes 30–60 seconds.</p>
+        <p className="muted small" style={{ margin: '12px 0 0' }}>{steps[step]}… This usually takes about a minute.</p>
       </div>
     );
   }

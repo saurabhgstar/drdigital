@@ -27,13 +27,35 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: 'Please enter a valid website address.' }, { status: 400 });
   }
-  try {
-    const result = await analyze({ url: body.url, keyword: body.keyword, location: body.location });
-    const id = newId('a_');
-    await q('INSERT INTO analyses (id, url, host, score, data, created_by) VALUES ($1,$2,$3,$4,$5,$6)', [id, result.finalUrl, result.host, result.score, JSON.stringify(result), user?.id ?? null]);
-    return NextResponse.json({ id });
-  } catch (e: any) {
-    const msg = e?.name === 'AbortError' ? 'The website took too long to respond.' : e?.cause?.code === 'ENOTFOUND' || /ENOTFOUND|could not be found/i.test(String(e?.message)) ? 'We could not find that website. Please check the address.' : /fetch failed|ECONNREFUSED|ECONNRESET|certificate/i.test(String(e?.message) + String(e?.cause?.code)) ? 'We could not connect to that website. Please check it is online.' : e?.message || 'We could not analyze that website.';
-    return NextResponse.json({ error: msg }, { status: 422 });
-  }
+  // Run in the background: Google PageSpeed can take over a minute, longer than the hosting proxy waits for one request.
+  const job = newId('j_');
+  JOBS.set(job, { status: 'running', at: Date.now() });
+  (async () => {
+    try {
+      const result = await analyze({ url: body.url, keyword: body.keyword, location: body.location });
+      const id = newId('a_');
+      await q('INSERT INTO analyses (id, url, host, score, data, created_by) VALUES ($1,$2,$3,$4,$5,$6)', [id, result.finalUrl, result.host, result.score, JSON.stringify(result), user?.id ?? null]);
+      JOBS.set(job, { status: 'done', id, at: Date.now() });
+    } catch (e: any) {
+      JOBS.set(job, { status: 'error', error: friendly(e), at: Date.now() });
+    }
+  })();
+  return NextResponse.json({ job });
+}
+
+/** Poll a background analysis: { status: 'running' | 'done' | 'error', id?, error? } */
+export async function GET(req: Request) {
+  const job = new URL(req.url).searchParams.get('job') || '';
+  const j = JOBS.get(job);
+  if (!j) return NextResponse.json({ status: 'error', error: 'This analysis has expired. Please run it again.' }, { status: 404 });
+  return NextResponse.json({ status: j.status, id: j.id, error: j.error });
+}
+
+type Job = { status: 'running' | 'done' | 'error'; id?: string; error?: string; at: number };
+const g = globalThis as any;
+const JOBS: Map<string, Job> = g.__ddaJobs || (g.__ddaJobs = new Map());
+setInterval(() => { const cut = Date.now() - 30 * 60 * 1000; for (const [k, v] of JOBS) if (v.at < cut) JOBS.delete(k); }, 10 * 60 * 1000).unref?.();
+
+function friendly(e: any) {
+  return e?.name === 'AbortError' ? 'The website took too long to respond.' : e?.cause?.code === 'ENOTFOUND' || /ENOTFOUND|could not be found/i.test(String(e?.message)) ? 'We could not find that website. Please check the address.' : /fetch failed|ECONNREFUSED|ECONNRESET|certificate/i.test(String(e?.message) + String(e?.cause?.code)) ? 'We could not connect to that website. Please check it is online.' : e?.message || 'We could not analyze that website.';
 }

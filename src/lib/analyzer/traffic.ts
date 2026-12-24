@@ -81,10 +81,10 @@ export function marketSignals($: CheerioAPI, html: string, host: string): Traffi
     if (!num.startsWith('+') && !num.startsWith('00')) return;
     const n = num.replace(/^00/, '+');
     const m = PHONE.find(([re]) => re.test(n));
-    if (m) add(m[1], `Phone number (${n.slice(0, 4)}…)`);
+    if (m) add(m[1], 'Local phone number');
   });
   const text = $('body').text().slice(0, 200000);
-  for (const [re, c] of CURRENCY) if (re.test(text)) add(c, 'Prices in local currency');
+  for (const [re, c] of CURRENCY) if ((text.match(new RegExp(re.source, 'g')) || []).length >= 3) add(c, 'Prices in local currency');
   for (const m of html.matchAll(/"addressCountry"\s*:\s*"([A-Za-z ]{2,40})"/g)) {
     const v = m[1].trim(); add(REGION[v.toUpperCase()] || v, 'Address in structured data');
   }

@@ -14,6 +14,7 @@ import { HOME_FAQ } from '../cms/expansion/home-faq';
 import { dropshippingPages, DROPSHIPPING, DROP_NAV_COLUMN } from '../cms/expansion/dropshipping';
 import { royaltyPage } from '../cms/expansion/referral';
 import type { CodeSettings, Section, SeoFields, SeoSettings, SiteSettings } from '../cms/schema';
+import { publicSiteUrl } from './siteUrl';
 
 export interface PageRow {
   id: string; slug: string; kind: 'page' | 'service'; title: string; sections: Section[]; seo: SeoFields;
@@ -30,8 +31,8 @@ const g = globalThis as unknown as { __ddaSeed?: Promise<void> };
 /** First run: fill the CMS with the agency's starting content so the site works immediately. */
 async function seed() {
   const done = await one('SELECT key FROM settings WHERE key = $1', ['seeded']);
-  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); await migrateLaunchContent(); await migrateDropshipping(); return migrateHeroArt(); }
-  await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: process.env.PUBLIC_SITE_URL || SEED_SEO.siteUrl }), 'code', JSON.stringify(SEED_CODE)]);
+  if (done) { await migrate(); await migratePlan(); await migrateDesign(); await migrateAnalyzer(); await migrateFinish(); await migrateSeo(); await migrateRedirects(); await migrateLogos(); await migrateCreativePr(); await migrateCaseStudies(); await migrateCasesV2(); await migratePhones(); await migrateRoyalty(); await migrateGstar(); await migrateCopyFixes(); await migrateLaunchContent(); await migrateDropshipping(); await migrateHeroArt(); return migrateDomain(); }
+  await q('INSERT INTO settings (key, value) VALUES ($1,$2),($3,$4),($5,$6) ON CONFLICT (key) DO NOTHING', ['site', JSON.stringify(SEED_SITE), 'seo', JSON.stringify({ ...SEED_SEO, siteUrl: publicSiteUrl() }), 'code', JSON.stringify(SEED_CODE)]);
   for (const p of seedPages()) {
     await q('INSERT INTO pages (id, slug, kind, title, sections, seo, card, sort) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (slug) DO NOTHING', [newId('p_'), p.slug, p.kind, p.title, JSON.stringify(p.sections), JSON.stringify(p.seo), JSON.stringify(p.card), p.sort]);
   }
@@ -57,6 +58,7 @@ async function seed() {
   await migrateLaunchContent();
   await migrateDropshipping();
   await migrateHeroArt();
+  await migrateDomain();
 }
 
 /** Site plan (Excel "Dr. Digital Ads Menu"): adds ~150 pages, the mega menu and the new footer. Runs once. */
@@ -477,6 +479,25 @@ async function migrateHeroArt() {
     }
   }
   await q("INSERT INTO settings (key, value) VALUES ('mig_heroart_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
+}
+
+/** Launch on drdigitalads.com: replace the temporary hostingersite address everywhere in stored content and settings. Runs once. */
+async function migrateDomain() {
+  if (await one('SELECT key FROM settings WHERE key = $1', ['mig_domain_v1'])) return;
+  const OLD = /https?:\/\/(?:www\.)?youthful-sienna-goat-19\.hostingersite\.com/gi;
+  const fix = (v: string) => v.replace(OLD, 'https://drdigitalads.com');
+  for (const r of await q<any>('SELECT key, value FROM settings')) {
+    const raw = typeof r.value === 'string' ? r.value : JSON.stringify(r.value);
+    let next = fix(raw);
+    if (r.key === 'seo') { const o = JSON.parse(next); if (!o.siteUrl || /hostingersite\.com/i.test(o.siteUrl)) o.siteUrl = 'https://drdigitalads.com'; next = JSON.stringify(o); }
+    if (next !== raw) await q('UPDATE settings SET value = $1 WHERE key = $2', [next, r.key]);
+  }
+  for (const r of await q<any>('SELECT id, sections, seo, card FROM pages')) {
+    const vals = [r.sections, r.seo, r.card].map((v) => (typeof v === 'string' ? v : JSON.stringify(v)));
+    const fixed = vals.map(fix);
+    if (fixed.some((v, i) => v !== vals[i])) await q('UPDATE pages SET sections = $1, seo = $2, card = $3 WHERE id = $4', [...fixed, r.id]);
+  }
+  await q("INSERT INTO settings (key, value) VALUES ('mig_domain_v1', 'true'::jsonb) ON CONFLICT (key) DO NOTHING");
 }
 
 /** Long-form blog posts (where a post still has its original short body) and facts-only "At a glance" boxes on case studies. Runs once. */

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { getSettings } from './cms';
+import { publicSiteUrl } from './siteUrl';
 
 /**
  * New-lead email alerts over SMTP. Configure with environment variables on the server (never in code):
@@ -38,7 +39,7 @@ export function notifyLead(lead: LeadMail) {
       const to = (process.env.LEAD_NOTIFY_TO || site.emails?.[0]?.email || '').split(',').map((s) => s.trim()).filter(Boolean);
       if (!to.length) return;
       const label = SOURCE_LABEL[lead.source || 'contact'] || 'Website enquiry';
-      const base = (process.env.PUBLIC_SITE_URL || seo.siteUrl || '').replace(/\/$/, '');
+      const base = publicSiteUrl();
       const rows: [string, string | null | undefined][] = [['Type', label], ['Name', lead.name], ['Email', lead.email], ['Phone', lead.phone], ['Website', lead.website], ['Interested in', lead.service], ['Page', lead.page], ['Message', lead.message]];
       const filled = rows.filter(([, v]) => v && String(v).trim());
       const text = filled.map(([k, v]) => `${k}: ${v}`).join('\n') + (base ? `\n\nView all leads: ${base}/admin/leads` : '');

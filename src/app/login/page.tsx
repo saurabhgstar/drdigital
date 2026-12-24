@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getUser } from '../../lib/auth';
 import { login } from './actions';
+import { publicSiteUrl } from '../../lib/siteUrl';
 
 export const metadata: Metadata = { title: 'Client login' };
 
@@ -13,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
       <div style={{ flex: '1 1 480px', background: 'var(--ink)', color: '#fff', padding: 48, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40 }}>
-        <a href={process.env.PUBLIC_SITE_URL || '/'} className="logo-box"><img src="/logo.png" alt="Dr. Digital Ads" style={{ height: 34, width: 'auto' }} /></a>
+        <a href={publicSiteUrl()} className="logo-box"><img src="/logo.png" alt="Dr. Digital Ads" style={{ height: 34, width: 'auto' }} /></a>
         <div>
           <h1 style={{ fontSize: 40, lineHeight: 1.1 }}>Your growth, in one dashboard</h1>
           <p style={{ color: '#b6bfdc', fontSize: 17, lineHeight: 1.6, maxWidth: 460 }}>See every monthly report, keyword ranking and result in one place, and compare any two months side by side.</p>

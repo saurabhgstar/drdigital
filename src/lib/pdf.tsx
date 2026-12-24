@@ -5,6 +5,7 @@ import React from 'react';
 import { Document, Page, Text, View, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import type { AnalysisResult, Status } from './analyzer/types';
 import { areaResults } from './analyzer/areas';
+import { publicSiteUrl } from './siteUrl';
 
 const C = { ink: '#121B45', blue: '#3952A5', red: '#D91C22', muted: '#4A5373', line: '#DDE2EE', bg: '#F4F6FC' };
 const tone = (v: number | null) => (v == null ? C.muted : v >= 80 ? '#1A7F45' : v >= 60 ? '#9A5B00' : '#C41A20');
@@ -37,7 +38,7 @@ function ReportDoc({ r, preparedFor, preparedBy, reportId }: { r: AnalysisResult
   const issues = r.checks.filter((c) => c.status === 'fail' || c.status === 'warn');
   const passed = r.checks.filter((c) => c.status === 'pass');
   const date = new Date(r.checkedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  const site = process.env.PUBLIC_SITE_URL || 'https://drdigitalads.com';
+  const site = publicSiteUrl();
   return (
     <Document title={`SEO report – ${r.host}`} author="Dr. Digital Ads">
       <Page size="A4" style={s.page}>

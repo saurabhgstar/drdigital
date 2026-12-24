@@ -44,9 +44,14 @@ export function notifyLead(lead: LeadMail) {
       const filled = rows.filter(([, v]) => v && String(v).trim());
       const text = filled.map(([k, v]) => `${k}: ${v}`).join('\n') + (base ? `\n\nView all leads: ${base}/admin/leads` : '');
       const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#121b45"><h2 style="margin:0 0 12px">New lead: ${esc(label)}</h2><table cellpadding="6" style="border-collapse:collapse">${filled.map(([k, v]) => `<tr><td style="color:#6b7393;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="white-space:pre-wrap">${esc(String(v))}</td></tr>`).join('')}</table>${base ? `<p style="margin-top:16px"><a href="${esc(base)}/admin/leads" style="background:#e1222b;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none">Open leads in admin</a></p>` : ''}</div>`;
+      // Each recipient sees only the sending mailbox in "To"; the other addresses stay hidden.
+      const from = process.env.SMTP_FROM || `"${site.siteName} Website" <${process.env.SMTP_USER}>`;
+      const self = (from.match(/<([^>]+)>/)?.[1] || from).trim() || String(process.env.SMTP_USER);
       await t.sendMail({
-        from: process.env.SMTP_FROM || `"${site.siteName} Website" <${process.env.SMTP_USER}>`,
-        to, replyTo: lead.email, subject: `New lead: ${label} – ${lead.name}`, text, html,
+        from, to: self,
+        // Delivery list goes only in the SMTP envelope, so no Bcc header is ever written into the message.
+        envelope: { from: String(process.env.SMTP_USER), to: Array.from(new Set([self, ...to].map((a) => a.toLowerCase()))) },
+        replyTo: lead.email, subject: `New lead: ${label} – ${lead.name}`, text, html,
       });
     } catch (err) {
       console.error('Lead email failed:', (err as Error).message);

@@ -135,7 +135,58 @@ CREATE TABLE IF NOT EXISTS redirects (
 );
 `;
 
-const g = globalThis as unknown as { __ddaDb?: Promise<Db> };
+const g = globalThis as unknown as { __ddaDb?: Promise<Db>; __ddaLite?: any; __ddaHooks?: boolean };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Is another live process of this app holding the database folder? (PGlite allows only one process per folder.) */
+function lockHeldByOther(lockFile: string) {
+  try {
+    const pid = Number(fs.readFileSync(lockFile, 'utf8').trim());
+    if (!pid || pid === process.pid) return false;
+    process.kill(pid, 0); // throws if that process no longer exists
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The host stops idle Node apps. Close PGlite cleanly on shutdown, and checkpoint after a quiet spell,
+ * so the files on disk are always consistent even if the process is killed later.
+ */
+function installHooks(lite: any, lockFile: string) {
+  if (g.__ddaHooks) return;
+  g.__ddaHooks = true;
+  let closing = false;
+  const shutdown = async (code: number) => {
+    if (closing) return;
+    closing = true;
+    try { await lite.query('CHECKPOINT'); } catch {}
+    try { await lite.close(); } catch {}
+    try { if (Number(fs.readFileSync(lockFile, 'utf8')) === process.pid) fs.unlinkSync(lockFile); } catch {}
+    process.exit(code);
+  };
+  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.once(sig, () => void shutdown(0));
+}
+
+let idleTimer: NodeJS.Timeout | undefined;
+function checkpointSoon(lite: any) {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { lite.query('CHECKPOINT').catch(() => {}); }, 20000);
+  idleTimer.unref?.();
+}
+
+async function openLite(dbDir: string, lockFile: string) {
+  const { PGlite } = await import('@electric-sql/pglite');
+  // Wait (up to ~15 s) for an older process of this app to let go of the folder.
+  for (let i = 0; i < 30 && lockHeldByOther(lockFile); i++) await sleep(500);
+  if (lockHeldByOther(lockFile)) throw new Error('Database is in use by another process; retrying on the next request.');
+  fs.writeFileSync(lockFile, String(process.pid));
+  const lite = new PGlite(dbDir);
+  await lite.waitReady;
+  return lite;
+}
 
 async function create(): Promise<Db> {
   const url = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || '') ? process.env.DATABASE_URL : '';
@@ -145,23 +196,37 @@ async function create(): Promise<Db> {
     const pool = new Pool({ connectionString: url, max: 10 });
     db = { query: async (text, params = []) => (await pool.query(text, params as any[])).rows };
   } else {
-    const { PGlite } = await import('@electric-sql/pglite');
     const dir = dataDir(process.env.DATA_DIR, './data');
     fs.mkdirSync(dir, { recursive: true });
     const dbDir = path.join(dir, 'db');
     fs.mkdirSync(dbDir, { recursive: true });
-    const lite = new PGlite(dbDir);
-    db = { query: async (text, params = []) => (await lite.query(text, params as any[])).rows as any };
+    const lockFile = path.join(dir, 'db.lock');
+    let lite: any;
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 3 && !lite; attempt++) {
+      try { lite = await openLite(dbDir, lockFile); } catch (e) { lastErr = e; console.error('Database open failed (attempt ' + (attempt + 1) + '):', (e as Error).message); await sleep(1000 * (attempt + 1)); }
+    }
+    if (!lite) throw lastErr;
+    g.__ddaLite = lite;
+    installHooks(lite, lockFile);
+    db = { query: async (text, params = []) => { const rows = (await lite.query(text, params as any[])).rows as any; if (!/^\s*select/i.test(text)) checkpointSoon(lite); return rows; } };
     // PGlite runs one statement per query call
     for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) await lite.exec(stmt);
+    await lite.query('CHECKPOINT').catch(() => {});
     return db;
   }
   for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) await db.query(stmt);
   return db;
 }
 
+/** Opens the database once per process. A failed open is not remembered: the next request tries again. */
 export function getDb(): Promise<Db> {
-  if (!g.__ddaDb) g.__ddaDb = create();
+  if (!g.__ddaDb) {
+    g.__ddaDb = create().catch((err) => {
+      g.__ddaDb = undefined;
+      throw err;
+    });
+  }
   return g.__ddaDb;
 }
 
